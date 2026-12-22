@@ -1,6 +1,6 @@
 /* WB.save — progress + settings in localStorage. Never throws: bad, old or foreign data reads as null.
    progress  'windbell.save.v1'     = {v:1, mode, sim:S.serialize(state), explored:<base64 bitmap>, stamp}
-   settings  'windbell.settings.v1' = {quality, sound, sens, invertY, pointerLock, master, music, sfx (0..1), latency (ms),
+   settings  'windbell.settings.v1' = {quality, sound, sens, invertY, mouse ('stick' | 'look' | 'drag'), blur (0 | 0.5 | 1), master, music, sfx (0..1), latency (ms),
              timeLock (null|night|day|dawn|dusk), shake, flash}   [audio]
              + calm (reduce motion), textSize ('' | 'big'), taught (teaching moments done, ≤ 48 ids)   [ui]
    A: snapshot(state) → {mode, sim} | null (null when S.serialize is missing) · write(snap, exploredBits) → bool
@@ -103,9 +103,10 @@ function importText(text) {
 }
 function clear() { const s = store(); if (s) try { s.removeItem(KEY); } catch (e) { /* ignore */ } }
 
-const DEFAULTS = { quality: null, sound: true, sens: 1, invertY: false, pointerLock: false,
+const DEFAULTS = { quality: null, sound: true, sens: 1, invertY: false, mouse: 'stick', blur: 1, // [orch] 9 mouse: how it steers (WB.input) · blur: how much of the streaks at speed (WB.feel)
   master: 0.9, music: 0.8, sfx: 0.8, latency: 0, timeLock: null, shake: true, flash: true, // [audio] sound keys; sound on by default
   calm: false, textSize: '', near: '', taught: [], lang: 'zh', share: 1, auto: null }; // [orch] 8 share: the part of the pixels WB.pace found right for this computer · [ui2] lang 'zh' | 'en' // [ui] reduce motion · text size '' | 'big' · teaching moments already done
+const MICE = ['stick', 'look', 'drag'];
 const LOCKS = ['night', 'day', 'dawn', 'dusk']; // [audio] sim.timeLock values (CONTRACT §time)
 function settings() {
   const d = get(SKEY) || {}, o = Object.assign({}, DEFAULTS);
@@ -118,7 +119,8 @@ function settings() {
   if (typeof d.flash === 'boolean') o.flash = d.flash; // [audio] read by fx / feel
   if (typeof d.sens === 'number' && d.sens >= 0.2 && d.sens <= 3) o.sens = d.sens;
   if (typeof d.invertY === 'boolean') o.invertY = d.invertY;
-  if (typeof d.pointerLock === 'boolean') o.pointerLock = d.pointerLock;
+  if (MICE.includes(d.mouse)) o.mouse = d.mouse; else if (d.pointerLock === true) o.mouse = 'look'; // (what the old switch meant)
+  if (d.blur === 0 || d.blur === 0.5) o.blur = d.blur;
   if (typeof d.calm === 'boolean') o.calm = d.calm; // [ui]
   if (d.textSize === 'big') o.textSize = 'big'; // [ui]
   if (d.near === 'mid' || d.near === 'far') o.near = d.near; // [orch] 8t how near the camera comes when she stands: '' near | mid | far
@@ -130,7 +132,7 @@ function settings() {
 }
 function saveSettings(o) {
   const n = (v, d) => (typeof v === 'number' && v >= 0 && v <= 1 ? v : d); // [audio]
-  return put(SKEY, { quality: QUALITIES.includes(o.quality) ? o.quality : null, sound: !!o.sound, sens: Number(o.sens) || 1, invertY: !!o.invertY, pointerLock: !!o.pointerLock,
+  return put(SKEY, { quality: QUALITIES.includes(o.quality) ? o.quality : null, sound: !!o.sound, sens: Number(o.sens) || 1, invertY: !!o.invertY, mouse: MICE.includes(o.mouse) ? o.mouse : 'stick', blur: o.blur === 0 || o.blur === 0.5 ? o.blur : 1,
     master: n(o.master, DEFAULTS.master), music: n(o.music, DEFAULTS.music), sfx: n(o.sfx, DEFAULTS.sfx), latency: Math.max(-400, Math.min(400, Math.round(+o.latency || 0))), // [audio]
     timeLock: LOCKS.includes(o.timeLock) ? o.timeLock : null, shake: o.shake !== false, flash: o.flash !== false, // [audio]
     calm: !!o.calm, textSize: o.textSize === 'big' ? 'big' : '', near: o.near === 'mid' || o.near === 'far' ? o.near : '', taught: Array.isArray(o.taught) ? o.taught.filter((x) => typeof x === 'string' && x.length < 24).slice(0, 48) : [], lang: o.lang === 'en' ? 'en' : 'zh', share: typeof o.share === 'number' && o.share >= 0.3 && o.share <= 1 ? o.share : 1, auto: QUALITIES.includes(o.auto) ? o.auto : null }); // [ui] [ui2] lang

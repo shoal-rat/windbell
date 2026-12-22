@@ -10,29 +10,29 @@
 const WB = root.WB = root.WB || {};
 const T = (k, ...a) => WB.text.t(k, ...a);
 
-// id · words · controls {key: caps, pad: buttons, touch: rings ('stick' = the drawn stick)} · hold (the press is held)
+// id · words · controls {key: caps, mouse: parts of a mouse ('mL' …) or caps, pad: buttons, touch: rings ('stick' = the drawn stick)} · hold (the press is held). A line `<text>.m` is said instead of `<text>` to a hand on the mouse.
 const STEPS = [
-  { id: 'move', text: 'teach.move', key: ['W', 'A', 'S', 'D'], pad: ['stick'], touch: ['stick'], done: ['move'] },
-  { id: 'climb', text: 'teach.climb', key: ['空格', 'C'], pad: ['A', 'B'], touch: ['升', '降'], done: ['updown'] },
-  { id: 'look', text: 'teach.look', key: ['←', '→'], pad: ['R'], touch: ['stick'], done: ['look'] }, // [ui2] 7b: turning was never taught
-  { id: 'foldworld', text: 'teach.foldworld', key: ['E'], pad: ['Y'], touch: ['铃'], done: ['bomb'] }, // [arts] a fold out in the world · [first15] so high in the list: it is possible only after a win, and what she has just been taught is tried before the red thread and the map are explained
+  { id: 'move', text: 'teach.move', key: ['W', 'A', 'S', 'D'], mouse: ['mL'], pad: ['stick'], touch: ['stick'], done: ['move'] },
+  { id: 'climb', text: 'teach.climb', key: ['空格', 'C'], mouse: ['mV'], pad: ['A', 'B'], touch: ['升', '降'], done: ['updown'] },
+  { id: 'look', text: 'teach.look', key: ['←', '→'], mouse: ['mV'], pad: ['R'], touch: ['stick'], done: ['look'] }, // [ui2] 7b: turning was never taught
+  { id: 'foldworld', text: 'teach.foldworld', key: ['E'], mouse: ['mM', '/', 'E'], pad: ['Y'], touch: ['铃'], done: ['bomb'] }, // [arts] a fold out in the world · [first15] so high in the list: it is possible only after a win, and what she has just been taught is tried before the red thread and the map are explained
   { id: 'thread', text: 'teach.thread', key: ['T'], pad: ['▼'], touch: ['引'], done: ['thread'] }, // [guide] once the first step is behind her
-  { id: 'ride', text: 'teach.ride', key: ['W'], pad: ['stick'], touch: ['stick'], hold: true },
-  { id: 'skim', text: 'teach.skim', key: ['W'], pad: ['stick'], touch: ['stick'], ev: ['bell', 'bell.ring'] },
-  { id: 'loop', text: 'teach.loop', key: ['W', 'A'], pad: ['stick'], touch: ['stick'], ev: ['loop'] },
-  { id: 'focus', text: 'teach.focus', key: ['Shift'], pad: ['LT'], touch: ['慢'], hold: true, done: ['focus'] },
+  { id: 'ride', text: 'teach.ride', key: ['W'], mouse: [], pad: ['stick'], touch: ['stick'], hold: true },
+  { id: 'skim', text: 'teach.skim', key: ['W'], mouse: ['mV'], pad: ['stick'], touch: ['stick'], ev: ['bell', 'bell.ring'] },
+  { id: 'loop', text: 'teach.loop', key: ['W', 'A'], mouse: ['mV'], pad: ['stick'], touch: ['stick'], ev: ['loop'] },
+  { id: 'focus', text: 'teach.focus', key: ['Shift'], mouse: ['mR'], pad: ['LT'], touch: ['慢'], hold: true, done: ['focus'] },
   { id: 'map', text: 'teach.map', key: ['M'], pad: ['Back'], touch: ['图'], done: ['map'] },
   { id: 'gate', text: 'teach.gate', key: [], pad: [], touch: [] },
-  { id: 'pick', text: 'teach.pick', key: ['Shift'], pad: ['LT'], touch: ['慢'], hold: true }, // [ui2] 7b: one thing a slip — asking for another piece comes after the first duel
-  { id: 'shoot', text: 'teach.shoot', key: ['Z', '/', 'L'], pad: ['RT'], touch: ['射'], hold: true, done: ['shoot'], duel: true },
-  { id: 'strike', text: 'teach.strike', key: ['Z', '/', 'L'], pad: ['RT'], touch: ['射'], ev: ['strike:miao', 'strike:zhun'], duel: true, owns: 'hint.strike' },
-  { id: 'cancel', text: 'teach.cancel', key: ['Z', '/', 'L'], pad: ['RT'], touch: ['射'], hold: true, duel: true, owns: 'hint.cancel' }, // [first15] done when she has HELD it for a second: a tap on the beat scatters shots too, so the one word that says 'hold' was gone in a fifth of a second
-  { id: 'skimhit', text: 'teach.skimhit', key: ['W'], pad: ['stick'], touch: ['stick'], ev: ['skim', 'skim.body'], duel: true, owns: 'hint.skim' },
-  { id: 'ring', text: 'teach.ring', key: ['W', 'A'], pad: ['stick'], touch: ['stick'], ev: ['loop'], duel: true, owns: 'hint.loop' },
-  { id: 'bellwave', text: 'teach.bellwave', key: ['W'], pad: ['stick'], touch: ['stick'], ev: ['bell.ring'], duel: true }, // [first15] said where it is of use: a bell that has rung, near her, in a duel (it used to be told after the first two bells, to somebody who had never seen a duel)
-  { id: 'aim', text: 'teach.aim', key: ['Shift'], pad: ['LT'], touch: ['慢'], hold: true, done: ['focus'], duel: true }, // [ui2] 7b: 凝 in a duel
-  { id: 'dash', text: 'teach.dash', key: ['X'], pad: ['X'], touch: ['闪'], done: ['dash'], duel: true },             // [ui2] 7b
-  { id: 'bomb', text: 'teach.bomb', key: ['E'], pad: ['Y'], touch: ['铃'], done: ['bomb'], duel: true },
+  { id: 'pick', text: 'teach.pick', key: ['Shift'], mouse: ['mR'], pad: ['LT'], touch: ['慢'], hold: true }, // [ui2] 7b: one thing a slip — asking for another piece comes after the first duel
+  { id: 'shoot', text: 'teach.shoot', key: ['Z', '/', 'L'], mouse: ['mL'], pad: ['RT'], touch: ['射'], hold: true, done: ['shoot'], duel: true },
+  { id: 'strike', text: 'teach.strike', key: ['Z', '/', 'L'], mouse: ['mL'], pad: ['RT'], touch: ['射'], ev: ['strike:miao', 'strike:zhun'], duel: true, owns: 'hint.strike' },
+  { id: 'cancel', text: 'teach.cancel', key: ['Z', '/', 'L'], mouse: ['mL'], pad: ['RT'], touch: ['射'], hold: true, duel: true, owns: 'hint.cancel' }, // [first15] done when she has HELD it for a second: a tap on the beat scatters shots too, so the one word that says 'hold' was gone in a fifth of a second
+  { id: 'skimhit', text: 'teach.skimhit', key: ['W'], mouse: ['mV'], pad: ['stick'], touch: ['stick'], ev: ['skim', 'skim.body'], duel: true, owns: 'hint.skim' },
+  { id: 'ring', text: 'teach.ring', key: ['W', 'A'], mouse: ['mV'], pad: ['stick'], touch: ['stick'], ev: ['loop'], duel: true, owns: 'hint.loop' },
+  { id: 'bellwave', text: 'teach.bellwave', key: ['W'], mouse: ['mV'], pad: ['stick'], touch: ['stick'], ev: ['bell.ring'], duel: true }, // [first15] said where it is of use: a bell that has rung, near her, in a duel (it used to be told after the first two bells, to somebody who had never seen a duel)
+  { id: 'aim', text: 'teach.aim', key: ['Shift'], mouse: ['mR'], pad: ['LT'], touch: ['慢'], hold: true, done: ['focus'], duel: true }, // [ui2] 7b: 凝 in a duel
+  { id: 'dash', text: 'teach.dash', key: ['X'], mouse: ['mW'], pad: ['X'], touch: ['闪'], done: ['dash'], duel: true },             // [ui2] 7b
+  { id: 'bomb', text: 'teach.bomb', key: ['E'], mouse: ['mM', '/', 'E'], pad: ['Y'], touch: ['铃'], done: ['bomb'], duel: true },
   { id: 'road', text: 'teach.road', key: ['J'], pad: ['▲'], touch: ['记'], done: ['journal'] }, // [guide] after the first win: the page 路 shows how far she has come
   { id: 'folds', text: 'teach.folds', key: ['K'], pad: ['▲'], touch: ['记'] },                 // [arts] the first crease that can be folded
   { id: 'foldnext', text: 'teach.foldnext', key: ['Q'], pad: ['◀', '▶'], touch: ['⟳'], done: ['fold'] }, // [arts] the first fold of a keeper
@@ -75,13 +75,14 @@ function controls(row, caps, hold) {
     if (c === 'stick') { const s = WB.ui.el('i', 'stickd'); s.setAttribute('aria-label', T('touch.stick')); box.appendChild(s); continue; }
     if (dev() === 'touch') { const bell = c === '铃' ? document.querySelector('#touch [data-tap=bomb]') : null; box.appendChild(WB.ui.el('i', 'padb', (bell && bell.textContent.trim()) || c)); continue; } // [first15] that button carries the sign of the fold she wears: the slip said 铃 and there was no such button
     if (dev() === 'pad') { box.appendChild(WB.ui.el('i', 'padb', c)); continue; }
-    const k = WB.ui.el('kbd', 'cap', c); box.appendChild(k);
+    box.appendChild(WB.ui.cap(c));
   }
   if (hold && caps.length) box.appendChild(WB.ui.el('small', 'slip-sub hold', T('teach.hold')));
   row.appendChild(box);
 }
 const dev = () => (WB.input && WB.input.device ? WB.input.device() : 'key');
-const capsOf = (st, which) => { const d = dev(); return d === 'touch' ? st[which === 'sub' ? 'subTouch' : 'touch'] : d === 'pad' ? st[which === 'sub' ? 'subPad' : 'pad'] : st[which === 'sub' ? 'subKey' : 'key']; };
+const capsOf = (st, which) => { const d = dev(); return d === 'touch' ? st[which === 'sub' ? 'subTouch' : 'touch'] : d === 'pad' ? st[which === 'sub' ? 'subPad' : 'pad'] : (d === 'mouse' && which !== 'sub' && st.mouse) || st[which === 'sub' ? 'subKey' : 'key']; };
+const line = (k) => (dev() === 'mouse' && WB.text.table[k + '.m'] !== undefined ? T(k + '.m') : T(k));
 function show(id) {
   const st = BY[id]; if (!st) return;
   if (slip) { slip.remove(); slip = null; }
@@ -91,7 +92,7 @@ function show(id) {
   controls(s, capsOf(st) || [], st.hold);
   const sim0 = id === 'bomb' && WB.game && WB.game.sim ? WB.game.sim() : null; // [arts] the charm answers with the fold she carries
   const simF = id === 'foldworld' && WB.game && WB.game.sim ? WB.game.sim() : null, worn = simF && simF.arts ? simF.arts.worn : ''; // [first15] by its name: she has just been taught it
-  s.appendChild(WB.ui.el('span', 'slip-line', worn && worn !== 'bell' ? T('teach.foldtry', T('fold.' + worn)) : T(sim0 && sim0.arts && sim0.arts.worn !== 'bell' ? 'teach.fold' : st.text)));
+  s.appendChild(WB.ui.el('span', 'slip-line', worn && worn !== 'bell' ? T('teach.foldtry', T('fold.' + worn)) : sim0 && sim0.arts && sim0.arts.worn !== 'bell' ? T('teach.fold') : line(st.text)));
   if (st.sub) { const r = WB.ui.el('div', 'teach-sub'); controls(r, capsOf(st, 'sub') || [], true); r.appendChild(WB.ui.el('span', 'slip-line', T(st.sub))); s.appendChild(r); }
   host.textContent = ''; host.appendChild(s); host.hidden = false; slip = s;
   WB.ui.sound('ui.toast');

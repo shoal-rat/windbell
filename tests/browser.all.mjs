@@ -6,7 +6,7 @@ import path from 'node:path';
 import { ROOT } from '../tools/cdp.mjs';
 
 const args = process.argv.slice(2), opt = (n, d) => { const i = args.indexOf('--' + n); return i < 0 ? d : args[i + 1]; };
-const PARTS = ['desktop', 'music', 'mobile', 'ui2', 'library', 'door', 'guide', 'arts', 'near', 'touch', 'first15'];
+const PARTS = ['desktop', 'music', 'mobile', 'ui2', 'library', 'door', 'guide', 'arts', 'near', 'touch', 'first15', 'mouse'];
 const parts = opt('only', '') ? opt('only', '').split(',') : PARTS, jobs = Math.max(1, +opt('jobs', 2) || 1);
 let page = opt('page', 'index.html');
 if (args.includes('--bundle')) { // built once here, not once in every part

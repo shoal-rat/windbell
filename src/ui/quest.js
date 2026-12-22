@@ -137,7 +137,7 @@ function scene(sim, now) {
     scI = i; qrb = -1; const a = s.args; d.sline.textContent = Array.isArray(a) ? T(s.keys[i], ...a) : T(s.keys[i]);
     d.sdots.textContent = ''; if (n > 1) for (let k = 0; k < n; k++) d.sdots.appendChild(el('i', k === i ? 'on' : k < i ? 'past' : ''));
     d.scene.classList.toggle('last', i >= n - 1);
-    const dv = WB.input && WB.input.device ? WB.input.device() : 'key'; d.skey.textContent = dv === 'pad' ? 'A' : '↵'; d.skey.hidden = dv === 'touch' || document.body.classList.contains('touch');
+    const dv = WB.input && WB.input.device ? WB.input.device() : 'key'; if (dv === 'mouse') d.skey.replaceChildren(WB.ui.cap('mL')); else d.skey.textContent = dv === 'pad' ? 'A' : '↵'; d.skey.classList.toggle('bare', dv === 'mouse'); d.skey.hidden = dv === 'touch' || document.body.classList.contains('touch');
     if (!WB.ui.reduced() && d.sline.animate) d.sline.animate([{ opacity: 0, transform: 'translateX(10px)' }, { opacity: 1, transform: 'none' }], { duration: 260, easing: 'ease-out' });
   }
 }

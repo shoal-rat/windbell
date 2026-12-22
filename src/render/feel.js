@@ -37,11 +37,11 @@ const K = {
 
 // ------------------------------------------------------------------ public state
 const cam = { fov: 0, rush: 0, low: 0, hold: 0, cine: 0, tremble: 0, kx: 0, ky: 0, kz: 0, roll: 0, zoom: 0, shake: 1, breath: 0 };
-const post = { on: 0, rush: 0, cx: 0.5, cy: 0.5, lx: 0.5, ly: 0.5, punch: 0, chroma: 0, lines: 0, desat: 0, vig: 0, ring: 0, ringA: 0, breath: 0, gold: 0 };
+const post = { on: 0, rush: 0, flown: 0, her: 0.1, cx: 0.5, cy: 0.5, lx: 0.5, ly: 0.5, punch: 0, chroma: 0, lines: 0, desat: 0, vig: 0, ring: 0, ringA: 0, breath: 0, gold: 0 };
 const F = {
   K, cam, post, rush: 0, dash: 0, pop: 0, hold: 0, harmony: 0, frame: -1,
   wave: null, streak: 0, swing: 0, swingK: '',                                    // 7b: 对消 wave · streak layers 0..4 · strike swing
-  settings: { shake: 1, flash: 1, reduced: false, calm: false },
+  settings: { shake: 1, flash: 1, blur: 1, reduced: false, calm: false },
   stats: { streaks: 0, ghosts: 0, draws: 0, ms: 0 },
   tick, figure, fire, rumble: null,
   debug: { noPost: false, noDraw: false, noChroma: false, still: false },        // A/B switches for tools
@@ -59,6 +59,7 @@ function readSettings(dt) {
   const num = (v) => (v === false ? 0 : v === true || v === undefined || v === null ? 1 : clamp(Number(v) || 0, 0, 1));
   F.settings.shake = s ? num(s.shake) : 1;
   F.settings.flash = s ? num(s.flash) : 1;
+  F.settings.blur = s ? num(s.blur) : 1; // [orch] 9 0 off · 0.5 light · 1
   F.settings.calm = !!(s && s.calm);
   try { if (!mq && root.matchMedia) mq = root.matchMedia('(prefers-reduced-motion: reduce)'); } catch (e) { mq = null; }
   F.settings.reduced = !!(mq && mq.matches);
@@ -213,7 +214,8 @@ function tick(frame) {
   const low = !frame.q || frame.q.index === 0;
   const fl = st.flash * reduce;
   post.on = low || F.debug.noPost ? 0 : 1;
-  post.rush = low ? 0 : clamp(F.rush * 0.9 + F.dash * 0.5, 0, 1) * (st.reduced ? 0.5 : 1);
+  // [orch] 9 how much of the streaks (in a duel half: the shots are to be read), how far she flies while the shutter is open (1/125 s), how tall she stands on the picture
+  post.rush = low ? 0 : clamp(F.rush * 0.9 + F.dash * 0.35, 0, 1) * st.blur * (st.reduced ? 0.5 : 1) * (s && s.phase === 'fight' ? 0.5 : 1); post.flown = Math.min(speed, 70) * 0.008;
   post.chroma = low || F.debug.noChroma ? 0 : clamp(Math.max(0, F.rush - 0.85) * 0.8 + F.dash * 0.5 + chromaV, 0, 1) * fl;
   post.lines = 0;                                                                          // the rays of a hit are cut from card now: focusCuts()
   post.desat = low ? 0 : desatV * Math.max(0.5, fl);
@@ -226,7 +228,7 @@ function tick(frame) {
   if (p && vp && speed > 2) {
     if (toScreen(vp, p.vel.x, p.vel.y, p.vel.z, 0, scr)) { post.cx += (clamp(scr.x, 0.1, 0.9) - post.cx) * Math.min(1, dt * 8); post.cy += (clamp(scr.y, 0.1, 0.9) - post.cy) * Math.min(1, dt * 8); }
   } else { post.cx += (0.5 - post.cx) * Math.min(1, dt * 4); post.cy += (0.5 - post.cy) * Math.min(1, dt * 4); }
-  if (p && vp && toScreen(vp, p.pos.x, p.pos.y, p.pos.z, 1, scr)) { post.lx = clamp(scr.x, -0.2, 1.2); post.ly = clamp(scr.y, -0.2, 1.2); }
+  if (p && vp && toScreen(vp, p.pos.x, p.pos.y, p.pos.z, 1, scr)) { post.lx = clamp(scr.x, -0.2, 1.2); post.ly = clamp(scr.y, -0.2, 1.2); const E = V.camera.eye, q = Math.hypot(p.pos.x - E[0], p.pos.y - E[1], p.pos.z - E[2]); post.her = clamp(0.8 / Math.max(1, q) / Math.tan((V.camera.fov || 1) / 2), 0.05, 0.4); }
   post.punch = Math.max(linesV, chromaV);
   F.post = post;
 }

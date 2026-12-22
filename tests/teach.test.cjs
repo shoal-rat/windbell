@@ -5,7 +5,7 @@ const mk = () => ({ children: [], dataset: {}, style: {}, hidden: true, _t: '', 
 const host = mk(), body = mk(), timers = []; let T = 0, hook = null, st = {}, busy = false;
 globalThis.document = { getElementById: (id) => (id === 'teach' ? host : null), createElement: mk, body, querySelectorAll: () => [] };
 const realTimeout = globalThis.setTimeout; globalThis.setTimeout = (f, ms) => { timers.push([T + ms / 1000, f]); return 0; };
-WB.ui = { el: (t, c, x) => Object.assign(mk(), { className: c, _t: x || '' }), sound() {}, reduced: () => false };
+WB.ui = { el: (t, c, x) => Object.assign(mk(), { className: c, _t: x || '' }), cap: (k) => Object.assign(mk(), { className: 'cap', _t: k }), sound() {}, reduced: () => false };
 WB.game = { settings: () => st, state: () => 'playing', on: (f) => { hook = f; } }; WB.input = { device: () => 'key' }; WB.questUi = { busy: () => busy, mode: () => 'need' }; WB.road = {};
 let n = 0; const ok = (name, f) => { f(); n++; console.log('  ✓ ' + name); };
 /** Fly for sec seconds; → [[id, from, for how long], …] of what stood. */

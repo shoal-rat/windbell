@@ -26,7 +26,7 @@ const cand = []; for (let i = 0; i < 16; i++) cand.push({ d: 0, kind: 0, ref: nu
 
 function init() {
   d = {};
-  for (const id of ['hud', 'hp', 'charge', 'alt', 'speed', 'windarc', 'windbar', 'gauges', 'moonwin', 'bellcounter', 'bossbar', 'bossname', 'spellcount', 'spell', 'bosshealth', 'labels', 'bossarrow', 'regioncard', 'notice', 'compass', 'vitals']) d[id] = el(id);
+  for (const id of ['hud', 'hp', 'charge', 'alt', 'speed', 'windarc', 'windbar', 'gauges', 'moonwin', 'bellcounter', 'bossbar', 'bossname', 'spellcount', 'spell', 'bosshealth', 'labels', 'bossarrow', 'steer', 'regioncard', 'notice', 'compass', 'vitals']) d[id] = el(id);
   d.track = d.bossbar.querySelector('.track');
   d.grades = d.bossbar.querySelector('.grades'); d.gradeMarks = [];
   // [combat] time left in the movement: a hairline under the arc (role progressbar; tests read it)
@@ -224,6 +224,15 @@ function labelsPass(sim, project, cam) {
   } else if (!ar.hidden) ar.hidden = true;
 }
 
+// ---------------------------------------------------------------- [orch] 9 the hand on the mouse: which way, how far
+let steerK = 0, steerA = 0, steerR = 0;
+function steer(dt) {
+  const n = d.steer; if (!n) return; const m = WB.input && WB.input.hand ? WB.input.hand() : null, x = m && m.on ? m.x : 0, y = m && m.on ? m.y : 0, r = Math.min(1, Math.hypot(x, y)), want = m && m.on && m.fly > 0.4 && r > 0.14 ? Math.min(1, (r - 0.08) * 3.2) : 0;
+  steerK += (want - steerK) * Math.min(1, dt * 12); if (steerK < 0.02) { if (!n.hasAttribute('hidden')) n.setAttribute('hidden', ''); return; }
+  const f = WB.feel && WB.feel.post, w = root.innerWidth, h = root.innerHeight, cx = f ? f.lx * w : w / 2, cy = f ? (1 - f.ly) * h : h * 0.6, a = r > 0.1 ? steerA = Math.atan2(-y, x) : steerA, q = r > 0.1 ? steerR = r : steerR, R = (0.06 + 0.085 * q) * h + 14; // (it fades out where it stood)
+  n.removeAttribute('hidden'); n.style.opacity = steerK.toFixed(2); n.style.transform = `translate(${(cx + Math.cos(a) * R).toFixed(1)}px,${(cy + Math.sin(a) * R).toFixed(1)}px) translate(-50%,-50%) rotate(${a.toFixed(3)}rad) scale(${(0.8 + 0.35 * q).toFixed(3)})`;
+}
+
 // ---------------------------------------------------------------- compass: a curved paper ribbon at the top, its ends fade out
 let K = null;
 function compass(sim, cam, clock) {
@@ -295,7 +304,7 @@ let fdt = 1 / 60; // [bugs] the frame in real seconds (30, 60, 120, 144 a second
 function update(sim, o) {
   const t0 = performance.now(); fdt = o && o.dt > 0 ? Math.min(0.1, o.dt) : 1 / 60;
   if (WB.rhythm) WB.rhythm.update(sim, o, !d || d.hud.hidden); // [feel] the rhythm HUD (src/ui/rhythm.js)
-  if (d && !d.hud.hidden) frameHud(sim, o);
+  if (d && !d.hud.hidden) { frameHud(sim, o); steer(fdt); }
   if (WB.teach && WB.teach.update) WB.teach.update(sim, o);
   if (WB.folds) WB.folds.tick(sim, fdt); // [arts] the fold she carries
   if (WB.questUi && d && !d.hud.hidden) WB.questUi.update(sim, o); // [guide]

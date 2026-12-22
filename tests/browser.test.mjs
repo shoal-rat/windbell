@@ -593,7 +593,7 @@ async function guide() {
     ok(`T: the thread in the air and the sentence under the tag; lost for ${lost[0]} s: both come by themselves`);
 
     await b.evaluate(`(WB.game.begin('normal'), WB.quest.skipTo(__wb.sim(), 'home.gate'), WB.questUi.reset(__wb.sim(), false), __wb.duel('xianyue'), 1)`); await b.waitFor(`__wb.sim().phase === 'fight'`); // (a new journey: skipTo only goes forward)
-    assert.ok(await b.evaluate(`document.querySelector('#qroad').classList.contains('away') || !document.querySelector('#qtag').offsetParent`), 'the tag is folded away in a duel');
+    await b.waitFor(`document.querySelector('#qroad').classList.contains('away') || !document.querySelector('#qtag').offsetParent`, { timeout: 1500 }).catch(() => assert.fail('the tag is folded away in a duel')); // (the next frame does it)
     await b.evaluate(`(() => { const s = __wb.sim(); for (let i = 0; i < 24000 && s.phase === 'fight'; i++) { s.p.inv = 1; if (i % 40 === 0) WB.duel.forceBreak(s); WB.sim.step(s, { focus: true }, 1 / 60); } return 1; })()`); // three broken songs, played through at once
     await b.waitFor(`__wb.sim().won.has('moongate')`, { timeout: 5000 });
     const seen = []; for (let i = 0; i < 120; i++) { const v = await J(`{ s: ${visible('#qscene')} ? document.querySelector('#qscene .qs-line').textContent : '', a: ${visible('#qact')} ? document.querySelector('#qact').className : '', card: ${visible('#songresult')} || ${visible('#result')} }`);
@@ -762,6 +762,40 @@ async function firstQuarter() {
   } catch (e) { if (b.errors.length) console.log('page errors:\n' + b.errors.join('\n')); throw e; } finally { await b.close(); }
 }
 
+// ------------------------------------------------------------------ [orch] 9
+// One hand: the title is clicked, and from then on nothing but the mouse is touched. The page is brought to the front, so the browser really catches the pointer.
+// Slips clicked away · ahead, climb, level, one push, a circle that closes (风环), stop · through the gate of the first duel, its lesson, and on by herself: the beat, focus and the hand that moves her, dash, bell · Esc and back:
+// she flies on. WB_ONLY=mouse runs it alone (≈ 60 s). Silent.
+async function mouseAlone() {
+  const b = await launch({ width: 1920, height: 1080 }), J = async (e) => JSON.parse(await b.evaluate(`JSON.stringify(${e})`)); let x = 640, y = 360, held = 0;
+  const M = (type, o) => b.send('Input.dispatchMouseEvent', { type, x, y, pointerType: 'mouse', button: 'none', buttons: held, ...o }), bit = { left: 1, right: 2, middle: 4 };
+  const press = (button) => { held |= bit[button]; return M('mousePressed', { button, clickCount: 1 }); }, lift = (button) => { held &= ~bit[button]; return M('mouseReleased', { button, clickCount: 1 }); }, hit = async (button, ms = 50) => { await press(button); await sleep(ms); await lift(button); };
+  const move = async (dx, dy, n = 8) => { for (let i = 0; i < n; i++) { x += dx / n; y += dy / n; await M('mouseMoved'); await sleep(14); } }, home = async () => { x = 640; y = 360; await M('mouseMoved'); };
+  const P = () => J('{ v: __wb.sim().p.speed, yaw: __wb.sim().p.yaw, pitch: __wb.sim().p.pitch, x: __wb.sim().p.pos.x, y: __wb.sim().p.pos.y, z: __wb.sim().p.pos.z, wind: __wb.sim().p.wind, go: WB.input.go(), locked: WB.input.locked(), lock: !!__wb.sim().p.lock, n: window.__n }');
+  try {
+    await b.send('Page.bringToFront'); await b.goto(pageUrl(page, 'q=low')); await b.waitFor(ready, { timeout: 60000 }); await b.waitFor(OPENED, { timeout: 20000 }); await b.send('Page.bringToFront');
+    await b.evaluate(`(() => { WB.teach.skip(WB.teach.STEPS.map((x) => x.id)); const n = window.__n = { loop: 0, strike: 0, dash: 0, bomb: 0 }, step = WB.sim.step; WB.sim.step = (s, i, d) => { const r = step(s, i, d); for (const e of s.events) { const k = String(e).split(':')[0]; if (k in n) n[k]++; } return r; }; return 1; })()`);
+    await click(b, '#start'); await b.waitFor(`__wb.state() === 'playing' && WB.input.locked()`, { timeout: 15000 }); await b.waitFor(visible('#qscene'), { timeout: 15000 }); await home();
+    assert.ok(await b.evaluate(`!!document.querySelector('#qscene .mcap')`), 'the slip shows the mouse'); const a = await P(); for (let i = 0; i < 8 && await b.evaluate(visible('#qscene')); i++) { await hit(i % 2 ? 'right' : 'left'); await sleep(240); }
+    let p = await P(); assert.ok(!p.go && Math.hypot(p.x - a.x, p.z - a.z) < 1, 'those clicks turned the slips and did nothing else'); ok('the pointer is caught when play begins; clicks turn the slips of whoever speaks');
+
+    await b.evaluate('(__wb.tp(0, 160, -400, 0, 0), 1)'); await sleep(500); await hit('left'); await sleep(3000); p = await P(); assert.ok(p.go && p.v > 40 && p.wind > 0.9, 'one click: she flies ahead and rides the wind ' + JSON.stringify(p));
+    await move(0, -200); await sleep(900); const up = await P(); assert.ok(up.pitch > 0.25 && up.y > p.y + 3, 'pushed up she climbs'); await move(0, 200); await sleep(1300); p = await P(); assert.ok(Math.abs(p.pitch) < 0.05, 'back in the middle: level, ' + p.pitch.toFixed(3));
+    await move(240, 0); await sleep(2600); let q = await P(); await sleep(300); const q2 = await P(); assert.ok(q.yaw - p.yaw > 0.5 && q.yaw - p.yaw < 2.2 && Math.abs(q2.yaw - q.yaw) < 0.02, 'one push: a bend, and straight on ' + (q.yaw - p.yaw).toFixed(2)); assert.ok(q2.wind > 0.9, 'the wind is kept');
+    await b.evaluate('(__wb.tp(0, 160, -400, 0, 0), 1)'); x = 20; await M('mouseMoved'); await sleep(2600); const n0 = (await P()).n.loop, t0 = Date.now(), x0 = x; let done = false; while (Date.now() - t0 < 4600 && !done) { x = Math.min(1910, x0 + (Date.now() - t0) * 0.42); await M('mouseMoved'); await sleep(12); done = await b.evaluate(`window.__n.loop > ${n0}`); }
+    assert.ok(done, 'a hand that keeps pushing closes a ring of wind'); await hit('left'); await sleep(1500); p = await P(); assert.ok(!p.go && p.v < 2, 'the next click stops her'); ok('left button: ahead and stop; the hand bends her way, climbs, dives and closes a ring of wind');
+
+    await home(); await sleep(1800); await b.evaluate('(__wb.tp(0, 78, 30, 0, 0), 1)'); await sleep(400); await hit('left'); await b.waitFor(`__wb.sim().phase === 'fight'`, { timeout: 8000 }); await b.waitFor('__wb.sim().p.speed < 1', { timeout: 4000 }); assert.equal(await b.evaluate('__wb.sim().duel.state'), 'intro'); // through the gate: she stops and listens to the four strokes
+    for (let i = 0; i < 90 && await b.evaluate(`__wb.sim().duel.state === 'intro'`); i++) { if (await b.evaluate('!!__wb.sim().duel.lesson')) await hit('left', 40); await sleep(300); }
+    await sleep(1300); p = await P(); assert.ok(p.go && p.v > 15, 'the lesson over, she flies on by herself ' + JSON.stringify(p)); const s0 = p.n.strike; for (let i = 0; i < 4; i++) { await hit('left'); await sleep(330); } p = await P(); assert.ok(p.n.strike >= s0 + 4 && p.go, 'the left button is the beat, she flies on');
+    await b.evaluate('(__wb.sim().p.inv = 60, 1)'); await press('right'); await sleep(700); q = await P(); assert.ok(q.lock && q.v < 9, 'right button held: focus'); await move(170, 0); await sleep(600); p = await P(); const far = Math.hypot(p.x - q.x, p.z - q.z); assert.ok(far > 1 && far < 5, '170 px of the hand move her ' + far.toFixed(1) + ' m'); const d0 = p.n.dash; await M('mouseWheel', { deltaX: 0, deltaY: 100 }); await sleep(250); p = await P(); assert.equal(p.n.dash, d0 + 1, 'a flick of the wheel: a dash');
+    await lift('right'); await sleep(900); p = await P(); assert.ok(p.go && p.v > 15, 'let go: on again'); await b.evaluate('(__wb.sim().p.charge = 2, 1)'); const b0 = p.n.bomb; await hit('middle'); await sleep(200); assert.equal((await P()).n.bomb, b0 + 1, 'the wheel pressed: the bell'); ok('a duel with one hand: the beat, focus and the hand that moves her, the dash, the bell');
+
+    await b.evaluate('(document.exitPointerLock(), 1)'); await b.waitFor(`__wb.state() === 'paused' && ${visible('#resume')}`, { timeout: 3000 }); await click(b, '#resume'); await b.waitFor(`__wb.state() === 'playing' && WB.input.locked()`, { timeout: 5000 }); await sleep(1200); p = await P(); assert.ok(p.go && p.v > 15, 'behind the pause she flies on ' + JSON.stringify(p));
+    assert.deepEqual(b.errors, []); ok('Esc lets the pointer go and pauses once; back in play it is caught again and she flies on');
+  } finally { await b.close(); }
+}
+
 const t0 = Date.now();
 console.log(`browser test: ${page}`);
 try {
@@ -778,6 +812,7 @@ try {
   if (!only || only === 'near') await nearGround(); // [near] 8r
   if (!only || only === 'touch') await touchWorld(); // [touch] 8r
   if (!only || only === 'first15') await firstQuarter(); // [first15] 8s
+  if (!only || only === 'mouse') await mouseAlone(); // [orch] 9
   console.log(`PASS ${page} (${step} checks, view: ${info.gl ? 'WebGL2 ' + info.quality : '2D fallback'}, ${((Date.now() - t0) / 1000).toFixed(1)} s)`);
   process.exit(0);
 } catch (e) {

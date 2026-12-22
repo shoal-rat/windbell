@@ -233,7 +233,7 @@ function pageBells(d) {
 /** [ui2] 掠 环 凝 拍 — what the whole game is flown with, in the device's own controls (keys / pad / touch). */
 function verbs() {
   const dev = WB.input && WB.input.device ? WB.input.device() : 'key';
-  const V = [['skim', { key: ['W'], pad: ['L'], touch: ['摇杆'] }], ['loop', { key: ['W', 'A'], pad: ['L'], touch: ['摇杆'] }], ['focus', { key: ['Shift'], pad: ['LT'], touch: ['慢'] }], ['strike', { key: ['Z'], pad: ['RT'], touch: ['射'] }]];
+  const V = [['skim', { key: ['W'], mouse: ['mV'], pad: ['L'], touch: ['摇杆'] }], ['loop', { key: ['W', 'A'], mouse: ['mV'], pad: ['L'], touch: ['摇杆'] }], ['focus', { key: ['Shift'], mouse: ['mR'], pad: ['LT'], touch: ['慢'] }], ['strike', { key: ['Z'], mouse: ['mL'], pad: ['RT'], touch: ['射'] }]];
   const sec = h('section', 'atl-verbs'); sec.setAttribute('aria-label', T('journal.verbs'));
   sec.appendChild(h('h3', 'atl-rhead', T('journal.verbs')));
   const g = h('div', 'atl-verbgrid');
@@ -241,7 +241,7 @@ function verbs() {
     const row = h('div', 'atl-verb');
     row.appendChild(h('b', '', T('journal.verb.' + id)));
     const keys = h('span', 'keys');
-    for (const k of c[dev] || c.key) keys.appendChild(dev === 'key' ? h('kbd', 'cap', k) : h('i', 'padb', k));
+    for (const k of c[dev] || c.key) keys.appendChild(dev === 'key' || dev === 'mouse' ? WB.ui.cap(k) : h('i', 'padb', k));
     row.appendChild(keys);
     row.appendChild(h('p', '', T('journal.verb.' + id + '.how')));
     g.appendChild(row);

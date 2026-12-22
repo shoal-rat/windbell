@@ -193,11 +193,16 @@ uniform vec3 uLift;
 uniform vec4 uGrade;      // x saturation, y contrast, z vignette, w 1 = write luma to alpha for FXAA (no dither)
 uniform float uPivot;     // contrast pivot (display-linear): low at night, higher by day
 uniform float uToe;       // [light] × the contrast below the pivot (1.15 by day … 1.45 at night)
-// [feel] the lens (WB.feel.post): radial blur ∝ rush (7 taps, 14 from high on, outer third), chromatic fringe (2 taps), impact lines,
-// bell ring ripple, hit desaturation + vignette pulse, harmony breath. One step; all zero → one texture read as before.
+// [feel] the lens (WB.feel.post): streaks at speed, chromatic fringe (2 taps), impact lines, bell ring ripple, hit desaturation + vignette pulse,
+// harmony breath. One step; all zero → one texture read as before.
+// [orch] 9 the streaks are what an open shutter sees, not a zoom of the whole picture: a point z metres away runs past by (metres flown while the shutter
+// stands open) / z of its way from the vanishing point. So the sky, the isles far off and the shots before them stay sharp, only what rushes by close at the
+// rim is drawn out, never further than uFeelD.w of the picture; round her nothing is drawn out at all.
 uniform vec4 uFeelA;      // x blur, y chroma, z lines, w desat
 uniform vec4 uFeelB;      // xy blur centre (uv), zw lines / ring centre (uv)
 uniform vec4 uFeelC;      // x ring radius (height units), y ring strength, z vignette pulse, w breath
+uniform vec4 uFeelD;      // x metres flown while the shutter is open, y her half height on the picture (height units), z unused, w longest streak (height units)
+float feelNear(vec2 uv) { return wbLinearDepth(texelFetch(uSceneDepth, ivec2(clamp(uv * uScreen.xy, vec2(0.0), uScreen.xy - 1.0)), 0).r); }
 vec3 feelHdr(vec2 uv) {
   float asp = uScreen.x * uScreen.w;
   if (uFeelC.y > 0.001) {                                   // bell: a slow wide ripple refracting the lens
@@ -207,21 +212,28 @@ vec3 feelHdr(vec2 uv) {
   vec3 c = texture(uHdr, uv).rgb;
   if (uFeelA.x + uFeelA.y < 0.002) return c;
   vec2 d = uv - uFeelB.xy;
-  float edge = smoothstep(0.22, 0.72, length(d * vec2(asp, 1.0)));   // strongest in the outer third, none in the centre
-  float k = uFeelA.x * edge * 0.055;
-  float ch = uFeelA.y * edge;
-  if (k > 0.0004) {                                         // blur taps toward the centre; the fringe rides the same taps
+  float dl = length(d * vec2(asp, 1.0)), edge = smoothstep(0.26, 0.80, dl);   // strongest in the outer third, none in the centre
+  float ch = uFeelA.y * edge, k = 0.0;
+  if (uFeelA.x * edge > 0.01) {
+    vec2 o = d * 0.012; float z = min(feelNear(uv), min(feelNear(uv - o), feelNear(uv + o)));   // (the nearest of three: a trunk's streak runs out over what is behind it)
+    float her = smoothstep(1.0, 1.9, length((uv - uFeelB.zw) * vec2(asp * 1.25, 1.0)) / uFeelD.y);
+    k = min(uFeelD.x / max(z, 1.5), uFeelD.w / max(dl, 0.05)) * uFeelA.x * edge * her;
+  }
+  float px = k * dl * uScreen.y;                            // how long the streak is, in pixels
+  if (px > 0.75) {                                          // blur taps toward the centre; the fringe rides the same taps
     float jit = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
     vec3 acc = c, ws = vec3(1.0);
-    int taps = uWorld.w > 1.5 ? 14 : 7;                      // [orch] 8t: six taps over 38 px showed their dots
+    int taps = int(clamp(ceil(px * 0.75), 3.0, uWorld.w > 1.5 ? 14.0 : 9.0));   // a tap every pixel and a half: between two of them the filter fills in, and nothing shows
+    jit = 0.5 + (jit - 0.5) * clamp(px / float(taps) - 1.5, 0.0, 1.0);          // (only where they stand further apart are they scattered)
     for (int i = 1; i <= 14; i++) {
       if (i > taps) break;
-      float s = (float(i) - 0.5 + jit) / float(taps);
+      float s = (float(i) - 1.0 + jit) / float(taps);
       vec3 w = vec3(max(0.0, 1.0 + ch * 3.0 * (s - 0.5)), 1.0, max(0.0, 1.0 - ch * 3.0 * (s - 0.5)));
       acc += texture(uHdr, uv - d * k * s).rgb * w; ws += w;
     }
     c = acc / ws;
-  } else if (ch > 0.001) { vec2 o = d * ch * 0.008; c.r = texture(uHdr, uv + o).r; c.b = texture(uHdr, uv - o).b; }
+  } else if (ch > 0.001) { vec2 o = d * ch * 0.008 * (1.0 - clamp(uFeelD.x * 4.0, 0.0, 1.0));   // (a blow while she hovers; at speed what is far stays clean)
+    c.r = texture(uHdr, uv + o).r; c.b = texture(uHdr, uv - o).b; }
   return c;
 }
 out vec4 oColor;
@@ -309,16 +321,17 @@ void main() {
 const ST_POST = { blend: 'off', depthTest: false, depthWrite: false, cull: 'none', offset: null }, ST_ADD = { blend: 'add' }, ST_OFF = { blend: 'off' };
 const ST_ALPHA = { blend: 'alpha' };
 // [feel] WB.feel.post → composite uniforms (zero on low and when WB.feel is absent)
-const feelA = new Float32Array(4), feelB = new Float32Array([0.5, 0.5, 0.5, 0.5]), feelC = new Float32Array(4);
+const feelA = new Float32Array(4), feelB = new Float32Array([0.5, 0.5, 0.5, 0.5]), feelC = new Float32Array(4), feelD = new Float32Array([0, 0.1, 0, 0.02]);
 function feelUniforms(p, q) {
   const f = WB.feel && WB.feel.post;
   if (!f || !f.on || q.index === 0) { feelA.fill(0); feelC.fill(0); }
   else {
     feelA[0] = f.rush; feelA[1] = f.chroma; feelA[2] = f.lines; feelA[3] = f.desat;
     feelB[0] = f.cx; feelB[1] = f.cy; feelB[2] = f.lx; feelB[3] = f.ly;
+    feelD[0] = f.flown; feelD[1] = f.her;
     feelC[0] = 0.05 + 1.1 * f.ring; feelC[1] = f.ringA; feelC[2] = f.vig; feelC[3] = f.breath;
   }
-  p.set('uFeelA', feelA); p.set('uFeelB', feelB); p.set('uFeelC', feelC);
+  p.set('uFeelA', feelA); p.set('uFeelB', feelB); p.set('uFeelC', feelC); p.set('uFeelD', feelD);
 }
 function create(g, V) {
   const gl = g.gl, VS = WB.glsl.fullscreenVS;

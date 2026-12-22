@@ -226,8 +226,8 @@ const KF_DIP = [{ transform: 'none', opacity: 1 }, { transform: 'translateY(3px)
 let lessonOn = false, lessonCall = false;
 /** One word by the clappers, and the key to strike with; the sentence is hers (score.lesson.*, on the thread at the left). */
 function lesWord(k, key) {
-  d.lesT.textContent = T(k); if (!key) return; const dv = WB.input && WB.input.device ? WB.input.device() : 'key', st = WB.teach && WB.teach.STEPS ? WB.teach.STEPS.find((x) => x.id === 'shoot') : null, c = st ? (dv === 'touch' ? st.touch : dv === 'pad' ? st.pad : st.key) : null;
-  if (c && c[0]) d.lesT.appendChild(el(dv === 'key' ? 'kbd' : 'i', dv === 'key' ? 'cap' : 'padb')).textContent = c[0];
+  d.lesT.textContent = T(k); if (!key) return; const dv = WB.input && WB.input.device ? WB.input.device() : 'key', st = WB.teach && WB.teach.STEPS ? WB.teach.STEPS.find((x) => x.id === 'shoot') : null, c = st ? (dv === 'touch' ? st.touch : dv === 'pad' ? st.pad : dv === 'mouse' ? st.mouse : st.key) : null;
+  if (c && c[0]) { if (dv === 'key' || dv === 'mouse') d.lesT.appendChild(WB.ui.cap(c[0])); else d.lesT.appendChild(el('i', 'padb')).textContent = c[0]; }
 }
 const KF_CLAP = [{ transform: 'scale(1.35)' }, { transform: 'scale(1)' }];
 function lesson(s, ev) { // ev = 'call' | 'answer' | 'done', i, q

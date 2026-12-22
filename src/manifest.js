@@ -18,6 +18,7 @@ const files = {
     'src/game/text-door.js', // [door] ranks, tiers, the review, the day's song: both languages
     'src/game/text-score.js', // [score] the keepers' requests, 弦月's call and answer, wind paths: both languages
     'src/game/text-touch.js', // [touch] both languages
+    'src/game/text-mouse.js', // [orch] 9 the mouse, the streaks at speed, both languages
     // [ui2] English lines (settings → language)
     'src/world/core.js',
     'src/world/fold.js', // [paper] the ground as a folded sheet (crease lattice)

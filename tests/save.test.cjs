@@ -44,6 +44,13 @@ ok('export → a fresh profile → import: the same journey, settings, journal a
   assert.strictEqual(b.save.importText(text), true); same(b.save.load().sim, a.save.load().sim);
   assert.strictEqual(b.save.settings().sens, 1.4); assert.strictEqual(b.save.settings().lang, 'en'); assert.strictEqual(B.data.get('windbell.journal.v1'), '{"notes":["a"]}'); assert.strictEqual(B.data.get('windbell.chart.v1'), '{"pins":[[1,2]]}');
 });
+ok('the mouse and the streaks at speed: kept, unknown values fall back, the old switch for the caught pointer is understood', () => {
+  const A = profile(), a = A.tab(); assert.strictEqual(a.save.settings().mouse, 'stick'); assert.strictEqual(a.save.settings().blur, 1);
+  a.save.saveSettings({ ...a.save.settings(), mouse: 'drag', blur: 0 }); let b = A.tab().save.settings(); assert.strictEqual(b.mouse, 'drag'); assert.strictEqual(b.blur, 0);
+  a.save.saveSettings({ ...b, mouse: 'x', blur: 7 }); b = A.tab().save.settings(); assert.strictEqual(b.mouse, 'stick'); assert.strictEqual(b.blur, 1);
+  A.data.set('windbell.settings.v1', '{"pointerLock":true,"blur":0.5}'); b = A.tab().save.settings(); assert.strictEqual(b.mouse, 'look'); assert.strictEqual(b.blur, 0.5);
+  A.data.set('windbell.settings.v1', '{"pointerLock":false}'); assert.strictEqual(A.tab().save.settings().mouse, 'stick');
+});
 ok('import: garbage, foreign files and unreadable journeys are refused and nothing changes', () => {
   const A = profile(), a = A.tab(); a.save.write(a.save.snapshot(st), bits); const before = A.data.get(a.save.KEY), good = JSON.parse(a.save.exportText());
   assert.strictEqual(a.save.importText('{nope'), 'json'); assert.strictEqual(a.save.importText('{"a":1}'), 'shape');

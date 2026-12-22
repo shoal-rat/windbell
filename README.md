@@ -56,19 +56,23 @@ There are four charts for every tune, levels from 1 to 15, and a million points 
 
 ## Controls
 
-| | Keyboard and mouse | Gamepad | Touch |
-| --- | --- | --- | --- |
-| Fly | <kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> | Left stick | Stick, bottom left |
-| Up · down | <kbd>Space</kbd> · <kbd>C</kbd> | A · B | 升 · 降 |
-| Turn | Arrow keys, or drag the mouse | Right stick | Drag the picture |
-| Strike, fire | <kbd>Z</kbd> or <kbd>L</kbd>, in a duel also <kbd>J</kbd> <kbd>K</kbd>; right mouse button | RT | 射 |
-| Focus, and talk to people | <kbd>Shift</kbd> | LT | 慢 |
-| Dash · ring your bell or use a fold | <kbd>X</kbd> · <kbd>E</kbd> | X · Y | 闪 · 铃 |
-| Change fold · open the book of folds | <kbd>Q</kbd> · <kbd>K</kbd> | D-pad left, right · up | |
-| The red thread to the next stop | <kbd>T</kbd> | D-pad down | 引 |
-| Map · journal · photo | <kbd>M</kbd> · <kbd>J</kbd> · <kbd>P</kbd> | Back (map) | 图 · 记 · 影 |
+A mouse is all you need, to fly and to fight. Click once and she keeps flying ahead while your hand only points the way: a nudge turns her a little, a long push swings her round, and while you keep pushing she flies a circle. Rest your hand and she flies straight on. In a duel the left button is the beat; hold the right one to focus, and then she moves as your hand moves. The keyboard works alongside it.
 
-The whole game is in Chinese and English; add `?lang=en` to the address or change it in the settings. You can turn off shaking, flashing and spare motion, make the text larger, and measure the delay of your headphones. There are four levels of picture quality, and on a slow machine the game gives way by itself so that the controls stay sharp.
+| | Mouse | Keyboard | Gamepad | Touch |
+| --- | --- | --- | --- | --- |
+| Fly | Left button: ahead, click again to stop | <kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd>; <kbd>W</kbd> twice to keep going | Left stick | Stick, bottom left |
+| Turn | Move left, right | Arrow keys | Right stick | Drag the picture |
+| Up · down | Push up · down | <kbd>Space</kbd> · <kbd>C</kbd> | A · B | 升 · 降 |
+| Strike, fire | Left button, in a duel | <kbd>Z</kbd> or <kbd>L</kbd>, in a duel also <kbd>J</kbd> <kbd>K</kbd> | RT | 射 |
+| Focus, and talk to people | Hold the right button | <kbd>Shift</kbd> | LT | 慢 |
+| Dash · ring your bell or use a fold | Flick the wheel · press the wheel | <kbd>X</kbd> · <kbd>E</kbd> | X · Y | 闪 · 铃 |
+| Change fold · open the book of folds | | <kbd>Q</kbd> · <kbd>K</kbd> | D-pad left, right · up | |
+| The red thread to the next stop | | <kbd>T</kbd> | D-pad down | 引 |
+| Map · journal · photo | | <kbd>M</kbd> · <kbd>J</kbd> · <kbd>P</kbd> | Back (map) | 图 · 记 · 影 |
+
+The pointer is hidden while you fly; <kbd>Esc</kbd> brings it back and pauses the game. How the mouse steers is a setting: push to steer (the default), turn as far as the hand moves, or hold the left button and drag (the right one is then the beat).
+
+The whole game is in Chinese and English; add `?lang=en` to the address or change it in the settings. You can turn off shaking, flashing, motion blur and spare motion, make the text larger, and measure the delay of your headphones. There are four levels of picture quality, and on a slow machine the game gives way by itself so that the controls stay sharp.
 
 ## Under the paper
 

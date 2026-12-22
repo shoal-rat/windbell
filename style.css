@@ -220,6 +220,10 @@ body.calm .slipbtn,body.calm .slip-t,body.calm #menu h1 .cutch,body.calm #menu .
 .wlabel.rung small{color:var(--qing)}
 .wlabel.gate b{color:var(--zhu);font-size:calc(19*var(--u)*var(--tz));letter-spacing:.24em}
 .wlabel::after{content:"";display:block;width:2px;height:13px;margin:4px auto 0;background:var(--zhu);box-shadow:0 0 0 1px #fff}
+/* [orch] 9 where the hand pushes her: a cut arrowhead beside her, further out the further the push; nothing there while she flies straight */
+#steer{position:absolute;left:0;top:0;width:26px;height:26px;fill:var(--zhu);stroke:#fff;stroke-width:2.6;stroke-linejoin:round;will-change:transform,opacity;filter:drop-shadow(0 2px 1.5px rgba(44,36,66,.35))}
+.mcap{display:inline-block;flex:none;width:29px;height:34px;margin:-3px 1px;vertical-align:middle;filter:drop-shadow(0 1.5px 1px rgba(44,36,66,.22))}
+.mcap svg{display:block;width:100%;height:100%;overflow:visible}.mcap .b{fill:#fff;stroke:var(--jin-2);stroke-width:1.7}.mcap .l{stroke:var(--jin-2);stroke-width:1.3;fill:none}.mcap .on{fill:var(--zhu)}.mcap .go{fill:none;stroke:var(--zhu);stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
 #bossarrow{position:absolute;left:0;top:0;width:34px;height:34px;fill:var(--zhu);stroke:#fff;stroke-width:2.6;stroke-linejoin:round;will-change:transform;filter:drop-shadow(0 2px 2px rgba(44,36,66,.4))}
 /* region title: letters cut from coloured paper, one under the other, dropped in and hinged away */
 #regioncard{position:absolute;left:clamp(340px,29vw,420px);top:max(64px,12vh);display:flex;flex-direction:column;align-items:center;gap:8px;opacity:0;pointer-events:none}
@@ -1040,6 +1044,7 @@ html[lang=en] #select .ptitle{font-size:calc(var(--t-l)*.88)}html[lang=en] #sele
 .qs-dots{display:flex;gap:6px;margin-top:4px;height:7px}.qs-dots i{width:7px;height:7px;border-radius:50% 42% 52% 46%;background:var(--hair-c2)}.qs-dots i.past{background:#efb8a6}.qs-dots i.on{background:var(--zhu)}
 .qs-next{position:absolute;right:-5px;bottom:-5px;width:44px;height:44px;background:linear-gradient(135deg,transparent 0 50%,rgba(44,36,66,.16) 50% 54%,transparent 54%),linear-gradient(135deg,#f3dcb4 0 50%,transparent 50%) 100% 100%/34px 34px no-repeat;border-radius:0}
 .qs-next::after{content:"";position:absolute;right:0;bottom:0;border:17px solid transparent;border-right-color:#a9d3dd;border-bottom-color:#a9d3dd;opacity:.0}
+.qs .qs-key.bare{background:none;border:0;box-shadow:none;padding:0}.qs .qs-key.bare .mcap{width:23px;height:27px}
 .qs .qs-key{position:absolute;right:38px;bottom:8px;margin:0;min-width:24px;height:23px;font-size:13px;opacity:.85}
 .qs:not(.last) .qs-next{animation:qscorner 1.6s ease-in-out infinite alternate}@keyframes qscorner{from{transform:none}to{transform:translate(-2px,-2px)}}
 /* the act's sheet: the places stand up on it, one after another */

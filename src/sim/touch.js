@@ -110,7 +110,7 @@ function init(s) {
 const busy = (s) => s.phase !== 'explore' || !!s.p.lane || !!s.course || !!s.courseRun || !!s.talk || !!(s.duel && s.duel.enc && s.duel.enc.on);
 const say = (s, id, time, x) => { const A = s.touch.told; if (A.has(id)) return false; A.add(id); tell(s, T(id, x), time || 4); return true; };
 /** What "down" is called on the device she plays with (words only, no rule reads it). */
-const downKey = () => { const d = WB.input && WB.input.device ? WB.input.device() : 'key'; return d === 'pad' ? 'B' : d === 'touch' ? T('touch.key.down') : 'C'; };
+const downKey = () => { const d = WB.input && WB.input.device ? WB.input.device() : 'key'; return d === 'pad' ? 'B' : d === 'touch' ? T('touch.key.down') : d === 'mouse' ? T('touch.key.c') : 'C'; };
 const answer = (s, ev) => { s.touch.answers++; emit(s, ev); };
 
 // ------------------------------------------------------------------ a) lamps

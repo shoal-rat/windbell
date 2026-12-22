@@ -6,7 +6,7 @@ const L = {
   'touch.first.street': ['一整排灯都应了你一声。', 'The whole row of lamps answered you.'],
   'touch.first.rest': ['坐下歇一会儿。你坐着的时候，天走得快。', 'You sit down for a while. The day runs faster while you sit.'],
   // the eleven seats, one a region: one plain sentence about what is seen from there
-  'touch.first.seat': ['这里有一个坐垫。按住 {0} 就能坐下。', 'There is a cushion here. Hold {0} to sit.'], 'touch.key.down': ['降', '降'], /* the button keeps its sign on the English page too */
+  'touch.first.seat': ['这里有一个坐垫。按住 {0} 就能坐下。', 'There is a cushion here. Hold {0} to sit.'], 'touch.key.down': ['降', '降'], 'touch.key.c': ['键盘上的 C', 'C on the keyboard'], /* the button keeps its sign on the English page too */
   'journal.seats': ['坐过的地方', 'Places you have sat'], 'journal.seats.blank': ['还没有坐过', 'Not yet'], 'journal.seats.left': ['还有{0}把红伞没有坐过。远远看见一把红伞，伞下就有坐垫。', '{0} red parasols still to find. Wherever one stands, there is a cushion under it.'],
   'touch.seat.home': ['两棵柳树，正好把池子框在中间。', 'Two willows frame the pond between them.'],
   'touch.seat.pillars': ['石柱一根挨着一根，风从中间穿过去。', 'The pillars stand close together, and the wind goes between them.'],

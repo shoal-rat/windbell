@@ -149,7 +149,6 @@ const zh = {
   'settings.sound': '音效',
   'settings.sens': '视角灵敏度',
   'settings.invertY': '视角上下反转',
-  'settings.pointerLock': '锁定鼠标指针（Esc 释放）',
   'settings.done': '完成',
   'hud.aria': '飞行状态',
   'hud.traveller': '旅人',
@@ -379,7 +378,7 @@ const zh = {
   'hud.alt.u': '米', 'hud.speed.u': '米/秒', 'toast.place': '初到', 'toast.weave': '两铃之间织起了一道风', 'toast.kun': '鲲背上的风托住了你', // [ui]
   'settings.part.look': '画面', 'settings.part.sound': '声音', 'settings.part.ctl': '操作', // [ui]
   'settings.calm': '减少动态', 'settings.text': '文字大小', 'settings.text.std': '标准', 'settings.text.big': '大', // [ui]
-  'settings.sheet': '#键盘|W A S D=飞行|空格 C=升 · 降|↑ ↓ ← →=转向|Z L=射击 · 踩拍|J K=对决里也是踩拍|鼠标右键=踩拍|Shift=凝神|X=闪避|E=摇铃|M J=地图 · 行记|P=拍照|Esc=暂停 · 退回|#手柄|左摇杆=飞行|右摇杆=转向|A B=升 · 降|RT=射击|LT=凝神|X Y=闪避 · 摇铃|Start=暂停|Back=地图|#触屏|左下圆=摇杆|射 闪=射击 · 闪避|慢=凝神|升 降=升降|铃=摇铃|拖动画面=转向', // [ui]
+  'settings.sheet': '#鼠标|mV=左右转弯，上下升降|mL=往前飞 · 停|mL=对决里踩拍，按住射击|mR=按住凝神，和人说话|mW=闪避|mM=摇铃|#键盘|W A S D=飞行|W W=连按两下，一直飞|空格 C=升 · 降|↑ ↓ ← →=转向|Z L=射击 · 踩拍|J K=对决里也是踩拍|Shift=凝神|X=闪避|E=摇铃|Q K=换折纸 · 折谱|M J=地图 · 行记|P=拍照|Esc=暂停 · 退回|#手柄|左摇杆=飞行|右摇杆=转向|A B=升 · 降|RT=射击|LT=凝神|X Y=闪避 · 摇铃|Start=暂停|Back=地图|#触屏|左下圆=摇杆|射 闪=射击 · 闪避|慢=凝神|升 降=升降|铃=摇铃|拖动画面=转向', // [ui]
   'pause.eyebrow': '卷', 'photo.title': '拍照', 'photo.hour': '时辰', 'photo.fov': '视野', 'photo.dist': '远近', 'photo.hide': '隐去旅人', 'photo.roll': '倾侧', 'photo.focus': '景深', 'photo.frame': '画框', 'photo.frame.none': '无', 'photo.frame.gold': '白边', // [ui]
   'photo.save': '存图', 'photo.saved': '已存：{0}', 'photo.back': '回去', 'photo.keys': '拖动 环绕 · 滚轮 远近 · 右键拖 视野 · Q E 倾侧 · H 隐去 · Esc 回去', // [ui]
   'teach.move': '飞行', 'teach.climb': '升降', 'teach.look': '转向', 'teach.ride': '一直向前 — 乘风', 'teach.skim': '贴着没响过的铃飞过去', 'teach.loop': '乘着风，绕花丛飞一圈', 'teach.focus': '凝神 — 慢下来，听它说', // [ui]
@@ -446,7 +445,7 @@ const zh = {
   'teach.aim': '按住凝神 — 慢下来，对准对手', 'teach.dash': '闪 — 一下子穿过去', // [ui2]
   'journal.verbs': '四个动作', 'journal.verb.skim': '掠', 'journal.verb.loop': '环', 'journal.verb.focus': '凝', 'journal.verb.strike': '拍', // [ui2]
   'journal.verb.skim.how': '乘风时从它身边高速擦过：敲响风铃，对决里是掠击。', 'journal.verb.loop.how': '乘风绕一圈，让尾流首尾相接：圈住的轻弹都归你。', // [ui2]
-  'journal.verb.focus.how': '按住凝神：慢下来，镜头对准眼前的人、风笺或对手。', 'journal.verb.strike.how': '踩着拍子按射击：荡开一圈音波，把轻弹拍回去。', // [ui2]
+  'journal.verb.focus.how': '按住凝神：慢下来，镜头对准眼前的人、风笺或对手。', 'journal.verb.strike.how': '对决里踩着拍子按射击：荡开一圈音波，把轻弹拍回去。', // [ui2]
   // [ui2] round 7b: the stage door's second half, the piece's picture, the list at sixty pieces
   'select.search': '找一首…', 'select.sort': '排序', 'select.sort.order': '次序', 'select.sort.name': '曲名', 'select.sort.len': '长短', 'select.sort.tempo': '快慢', 'select.sort.last': '最近', // [ui2]
   'select.bring': '带一首自己的曲子', 'select.step.bring': '二 · 带一首来', 'select.drop.line': '把你的曲子放在这里，它就成了一局。', // [ui2]

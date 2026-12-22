@@ -204,13 +204,13 @@ function boot() {
     if (session) { if (ev === 'strike:miao') session.miao++; else if (ev === 'strike:zhun') session.zhun++; else if (ev === 'win' || (ev === 'track.end' && (sim.phase !== 'explore' || sim.record !== session.rec0))) session.end = true; /* [door] a fall and a retreat end the track too, without a record: no card */ }
     if (ev === 'start') songNow(); // [door]
     else if (ev === 'fall' && duelO) { fellAt = performance.now(); if (WB.scoreUi && WB.scoreUi.offer) WB.scoreUi.offer(duelO); } // [door] she may try again at once
-    const id = String(ev).split(':')[0];
+    const id = String(ev).split(':')[0]; if (id === 'win' || id === 'fall' || id === 'retreat') I.go(false); // [orch] 9
     if (WB.folds && WB.folds.onEvent(String(ev), sim)) autosave(); // [arts] learned, folded, carried
     if (view.page && !settings.calm && (id === 'bell' || id === 'bell.ring' || id === 'win')) { // [orch] 8: a bell goes through the paper world as a ripple
       const b = id === 'win' ? sim.gate && sim.gate.arena : W.bells.find((q) => q.id === String(ev).split(':')[1]), at = b && (b.pos || b);
       if (at) view.page({ x: at.x, z: at.z, ripple: id === 'bell.ring' ? 0.12 : 0.22 });
     }
-    if (id === 'start') { if (MP.isOpen && MP.isOpen()) MP.toggle(false); /* [bugs] the world goes on behind the open map: a duel never begins there unseen */ if (preFight && !shot) SV.write(preFight, MP.explored); }
+    if (id === 'start') { if (I.device() === 'mouse' && !I.moving()) I.go(true); /* [orch] 9 a duel flown with the mouse alone: she keeps flying, the hand steers */ if (MP.isOpen && MP.isOpen()) MP.toggle(false); /* [bugs] the world goes on behind the open map: a duel never begins there unseen */ if (preFight && !shot) SV.write(preFight, MP.explored); }
     else if (id === 'fall' && !shot && WB.ui && WB.ui.turn && !WB.ui.turning()) { autosave(); pageTurn({ covered: true, wait: 1500, cols: pageCols(sim.p.pos.x, sim.p.pos.z) }).catch(() => {}); } // [orch] 8: carried by the wind = a page turns
     else if (id === 'fall') autosave(); // [combat] hp 0 → the wind carries the traveller to a bell; no lose screen
     else if (id === 'bell' || id === 'note' || id === 'region' || id === 'win') {
@@ -228,10 +228,11 @@ function boot() {
   }
 
   // ---------------------------------------------------------------- input + buttons
-  I.configure({ sens: settings.sens, invertY: settings.invertY, pointerLock: settings.pointerLock });
+  I.configure({ sens: settings.sens, invertY: settings.invertY, mouse: settings.mouse });
   I.init({
     stage: el('stage'), stick: el('stick'), buttons: [...document.querySelectorAll('#touch .combat button')],
     duel: () => !!(sim && sim.duel), // [orch] 8t J K L beat
+    sim: () => sim, // [orch] 9 the mouse steers by what she is doing
     playing: () => state === 'playing' && !held.size, // [ui] a card holding the world takes the controls
     escape() {
       if (!dom.settings.hidden) { closeSettings(); return; }
@@ -280,10 +281,10 @@ function boot() {
   soundLabel(); // [audio] the setting persists; nothing sounds before the first gesture anyway
 
   // settings card
-  const sq = el('set-quality'), ss = el('set-sens'), si = el('set-invert'), sl = el('set-lock');
+  const sq = el('set-quality'), ss = el('set-sens'), si = el('set-invert'), sl = el('set-mouse');
   function openSettings() {
     settingsFrom = dom.menu.hidden ? 'result' : 'menu';
-    sq.value = quality; ss.value = String(settings.sens); si.checked = settings.invertY; sl.checked = settings.pointerLock;
+    sq.value = quality; ss.value = String(settings.sens); si.checked = settings.invertY; sl.value = settings.mouse; el('set-blur').value = String(settings.blur);
     fillSound(); // [audio]
     el('set-calm').checked = !!settings.calm; if (el('set-near')) el('set-near').value = settings.near || ''; el('set-text').value = settings.textSize || ''; if (el('set-lang')) el('set-lang').value = settings.lang === 'en' ? 'en' : 'zh'; // [ui2] [orch] 8: the value was behind a comment, English showed 中文
     if (el('set-guide') && WB.questUi) el('set-guide').value = WB.questUi.mode(); // [guide]
@@ -320,25 +321,27 @@ function boot() {
     f.text().then((txt) => {
       const r = SV.importText(txt);
       if (r !== true) { fileSaid(T('save.import.' + r)); return; }
-      Object.assign(settings, SV.settings()); applyLook(); A.volumes(settings); A.setEnabled(settings.sound); A.setOffset(settings.latency); if (WB.journal && WB.journal.reread) WB.journal.reread(); // [bugs] the page's own copies went over the imported ones
+      Object.assign(settings, SV.settings()); I.configure(settings); sheet(); applyLook(); A.volumes(settings); A.setEnabled(settings.sound); A.setOffset(settings.latency); if (WB.journal && WB.journal.reread) WB.journal.reread(); // [bugs] the page's own copies went over the imported ones
       const sv = SV.load(); if (sv) begin(sv.mode, sv);
       if (settings.lang !== WB.text.lang()) location.reload(); else if (WB.ui) WB.ui.toast(T('save.imported'), { seal: T('save.seal'), key: 'save', hold: 6 });
     }).catch(() => fileSaid(T('save.import.json'))); // [bugs] a file that cannot be read at all
   };
   if (el('set-lang')) el('set-lang').onchange = (e) => { settings.lang = e.target.value === 'en' ? 'en' : 'zh'; SV.saveSettings(settings); autosave(); location.reload(); }; // [ui2] the language: saved, then the page reloads in it
   if (el('set-near')) el('set-near').onchange = (e) => { settings.near = e.target.value; applyLook(); SV.saveSettings(settings); }; // [orch] 8t
+  el('set-blur').onchange = (e) => { settings.blur = Number(e.target.value); SV.saveSettings(settings); }; // [orch] 9 read by feel
   el('set-text').onchange = (e) => { settings.textSize = e.target.value === 'big' ? 'big' : ''; applyLook(); SV.saveSettings(settings); };
-  // the controls sheet (keyboard · gamepad · touch), drawn once
-  (function sheet() {
-    const sh = el('ctlsheet'); if (!sh) return;
-    const rows = T('settings.sheet').split('|');
+  // the controls sheet (mouse · keyboard · gamepad · touch); drawn again when the mouse is set to another way
+  function sheet() {
+    const sh = el('ctlsheet'); if (!sh) return; sh.textContent = '';
+    let rows = T('settings.sheet').split('|'); if (settings.mouse === 'drag') rows = T('settings.sheet.drag').split('|').concat(rows.slice(rows.findIndex((r, i) => i && r.charAt(0) === '#')));
     for (const r of rows) {
       if (r.charAt(0) === '#') { const h = document.createElement('h4'); h.textContent = r.slice(1); sh.appendChild(h); continue; }
       const [keys, what] = r.split('='); const p = document.createElement('p');
-      for (const k of keys.split(' ')) { const c = document.createElement('kbd'); c.className = 'cap'; c.textContent = k; p.appendChild(c); }
+      for (const k of keys.split(' ')) p.appendChild(WB.ui.cap(k));
       const b = document.createElement('b'); b.textContent = what || ''; p.appendChild(b); sh.appendChild(p);
     }
-  })();
+  }
+  sheet();
   /** [ui] the cut sheet behind each visible card: drawn at its size, again only when that size changes (WB.ui.paperBg). */
   function paperCards() {
     if (!WB.ui) return;
@@ -348,8 +351,8 @@ function boot() {
   el('settingsbtn').onclick = openSettings; el('psettings').onclick = openSettings; el('set-done').onclick = closeSettings;
   sq.onchange = () => { settings.quality = setQuality(sq.value); SV.saveSettings(settings); };
   el('set-sound').onchange = (e) => setSound(e.target.checked);
-  const applyInput = () => { settings.sens = Number(ss.value) || 1; settings.invertY = si.checked; settings.pointerLock = sl.checked; I.configure(settings); SV.saveSettings(settings); };
-  ss.oninput = applyInput; si.onchange = applyInput; sl.onchange = applyInput;
+  const applyInput = () => { settings.sens = Number(ss.value) || 1; settings.invertY = si.checked; settings.mouse = sl.value; I.configure(settings); SV.saveSettings(settings); };
+  ss.oninput = applyInput; si.onchange = applyInput; sl.onchange = () => { applyInput(); sheet(); };
   // [audio] volumes, latency (+ calibration), hour lock, shake / flash
   const sv = { master: el('set-master'), music: el('set-music'), sfx: el('set-sfx') }, slat = el('set-latency'), stime = el('set-time');
   function fillSound() {
@@ -580,6 +583,7 @@ function boot() {
     if (pace && paceOn && !frozen && !document.hidden) { const s = pace.add(gap, state === 'menu' || (state === 'playing' && sim.phase === 'explore')); if (s) share(s);
       if (pace.stuck) { pace.stuck = false; const down = { ultra: 'high', high: 'med', med: 'low' }[quality]; if (down && !qParam && !settings.quality) { setQuality(down); settings.auto = down; SV.saveSettings(settings); el('set-quality').value = down; } } // nobody chose this tier: take the next lower one
     } // [orch] 8
+    { const S = WB.scoreUi, offer = !!(S && S.offering && S.offering()); I.want(state === 'playing' && !held.size && !pageHold && !(MP.isOpen && MP.isOpen()) && !offer && !(WB.ui && WB.ui.top && WB.ui.top())); } // [orch] 9 the pointer: hers while she flies, free wherever something can be clicked
     if (session && session.pending && state === 'playing') { // [audio] 选曲: wait for the first heard sample
       if (!A.playing() || A.time() >= session.at - 0.004 || now - session.pending > 2500) startPending(); else lag = -dt; // [door] at: a practised tune starts at itself
     }

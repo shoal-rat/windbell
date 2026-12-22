@@ -1,6 +1,6 @@
 /* WB.ui — the interface kit (owner: ui). Pure DOM helpers, no game state. The language: 纸卡 · 贴纸 · 红绳 · 朱印
    (cream cards with a white rim, stickers, red thread, vermilion seals) — docs/api/ui.md. Everything drawn in code: no bitmaps, no web fonts.
-   A: tokens() · el(tag, cls, text) · seal(text, o) · paper(ctx, w, h, seed, o) · paperBg(node, seed) · cutText(node, text) · card(id, o) · toast(text, o)
+   A: tokens() · el(tag, cls, text) · cap(control) · seal(text, o) · paper(ctx, w, h, seed, o) · paperBg(node, seed) · cutText(node, text) · card(id, o) · toast(text, o)
       sound(name) · reduced() · top() (the open card on top, or null) · stats {ms} */
 (function (root) {
 'use strict';
@@ -21,6 +21,15 @@ function tokens() {
   return tok;
 }
 
+/** [orch] 9 A control as it is shown: a key cap with its letter, or a small mouse with the part that is meant in vermilion ('mL' 'mR' 'mM' 'mW' 'mV'). */
+const MOUSE = { mL: ['mouse.L', '<path d="M6.5 13V11.5A7.5 8.5 0 0 1 14 3V13Z" class="on"/>'], mR: ['mouse.R', '<path d="M21.500 13V11.500A7.500 8.500 0 0 0 14 3V13Z" class="on"/>'],
+  mM: ['mouse.M', '<rect x="11.6" y="5.600" width="4.800" height="8.400" rx="2.400" class="on"/>'], mW: ['mouse.W', '<rect x="12" y="6" width="4" height="7" rx="2" class="on"/><path d="M24.500 8.500l2.200-3 2.200 3M24.500 12.500l2.200 3 2.200-3" class="go"/>'],
+  mV: ['mouse.V', '<path d="M2.600 12.200L-.4 15l3 2.800M25.400 12.200l3 2.800-3 2.800M11.300-.2L14-3l2.700 2.800M11.300 30.200L14 33l2.700-2.800" class="go"/>'] };
+function cap(c, cls) {
+  const m = MOUSE[c]; if (!m) return el('kbd', 'cap' + (cls ? ' ' + cls : ''), c);
+  const e = el('i', 'mcap' + (cls ? ' ' + cls : '')); e.setAttribute('role', 'img'); e.setAttribute('aria-label', WB.text ? WB.text.t(m[0]) : c);
+  e.innerHTML = '<svg viewBox="-3 -5 34 40" aria-hidden="true"><rect x="6.500" y="3" width="15" height="24" rx="7.500" class="b"/>' + m[1] + '<path d="M6.500 13H21.500" class="l"/></svg>'; return e;
+}
 function el(tag, cls, text) {
   const e = doc.createElement(tag);
   if (cls) e.className = cls;
@@ -436,6 +445,7 @@ function padNav(dt, flying) {
     if (!a || a === doc.body || !r.contains(a)) { const f = focusables(r); if (f.length) f[0].focus(); return; }
     const isRange = a.tagName === 'INPUT' && a.type === 'range';
     if (isRange && (d === 'left' || d === 'right')) { const st = +a.step || 1; a.value = String(+a.value + (d === 'right' ? st : -st)); a.dispatchEvent(new Event('input', { bubbles: true })); a.dispatchEvent(new Event('change', { bubbles: true })); return; }
+    if (a.tagName === 'SELECT' && (d === 'left' || d === 'right')) { const n = a.options.length; a.selectedIndex = (a.selectedIndex + (d === 'right' ? 1 : n - 1)) % n; a.dispatchEvent(new Event('change', { bubbles: true })); return; } // [orch] 9
     if (sendKey(K[0], K[1])) return;
     moveFocus(r, d);
   }
@@ -447,5 +457,5 @@ function padNav(dt, flying) {
 }
 if (doc) root.addEventListener('pointerdown', () => { if (pn.on) { doc.body.classList.remove('padnav'); pn.on = false; } }, true);
 
-WB.ui = { readS, toasts, toasting: () => !!(slips && slips.children.length), turn, turning: () => !!turning, tokens, el, seal, paper, paperBg, cutText, waves, cloudlet, card, toast, toastGate, clearToasts, sound, reduced, top, rng, stack: () => stack.slice(), padNav };
+WB.ui = { cap, readS, toasts, toasting: () => !!(slips && slips.children.length), turn, turning: () => !!turning, tokens, el, seal, paper, paperBg, cutText, waves, cloudlet, card, toast, toastGate, clearToasts, sound, reduced, top, rng, stack: () => stack.slice(), padNav };
 })(typeof globalThis !== 'undefined' ? globalThis : this);
