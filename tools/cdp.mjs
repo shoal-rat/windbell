@@ -76,6 +76,11 @@ function gpuRelease() {
 process.on('exit', () => { if (gpuHeld > 0) { gpuHeld = 1; gpuRelease(); } });
 for (const sig of ['SIGINT', 'SIGTERM', 'SIGHUP', 'SIGALRM']) process.on(sig, () => process.exit(130));
 
+/** Removes a profile. A killed Chrome also leaves the folder of its lock in the system's temp folder; the link in the profile tells which one is ours. */
+function wipeProfile(dir) {
+  try { const d = path.dirname(fs.readlinkSync(path.join(dir, 'SingletonSocket'))); if (/^(com\.google\.Chrome|com\.microsoft\.edgemac|org\.chromium\.Chromium)\.\w{6}$/.test(path.basename(d))) fs.rmSync(d, { recursive: true, force: true }); } catch (e) { /* no link */ }
+  try { fs.rmSync(dir, { recursive: true, force: true }); } catch (e) { /* ignore */ }
+}
 /** A driver that was killed outright leaves its Chrome behind, drawing for nobody: stop those (and only those) before a new launch. */
 function sweepOrphans() {
   let dirs = []; try { dirs = fs.readdirSync(TMP).filter((d) => d.startsWith('chrome-')); } catch (e) { return; }
@@ -83,7 +88,7 @@ function sweepOrphans() {
     const dir = path.join(TMP, d), [driver, chrome] = fs.readFileSync(path.join(dir, 'driver'), 'utf8').split(' ');
     if (alive(driver)) continue;
     if (alive(chrome) && execFileSync('ps', ['-o', 'command=', '-p', chrome], { encoding: 'utf8' }).includes(dir)) process.kill(Number(chrome), 'SIGKILL');
-    fs.rmSync(dir, { recursive: true, force: true });
+    wipeProfile(dir);
   } catch (e) { /* no driver file, or gone */ }
 }
 /**
@@ -110,7 +115,7 @@ export async function launch({ width = 1280, height = 720, headless = true, mobi
   const proc = spawn(exe, args, { stdio: 'ignore' });
   try { fs.writeFileSync(path.join(profile, 'driver'), `${process.pid} ${proc.pid}`); } catch (e) { /* only for the sweep */ }
   let closed = false;
-  const wipe = () => { try { fs.rmSync(profile, { recursive: true, force: true }); } catch (e) { /* ignore */ } };
+  const wipe = () => wipeProfile(profile);
   const cleanup = () => {
     if (closed) return; closed = true;
     try { proc.kill('SIGKILL'); } catch (e) { /* ignore */ }
