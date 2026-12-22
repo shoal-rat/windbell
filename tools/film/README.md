@@ -25,6 +25,7 @@ ffmpeg -i .tmp/film/cut/film.mp4 -vf "scale=1920:1080:flags=lanczos,format=yuv42
 | `caps.mjs` · `cap.html` | The captions and how they fold |
 | `score.mjs` | Where the songs begin and how loud everything is |
 | `grid.mjs` | The time line. Every cut lies on a bar of the music |
+| `stills.mjs` · `cover.mjs` | The pictures of the two READMEs, and the two covers |
 | `film.mjs` · `clock.js` · `inpage.js` · `bots.mjs` | The camera, the stopped clock, and the player who flies the duels |
 
 To change one shot, edit it in `shots.mjs`, look at it with `node tools/film/film.mjs tools/film/shots.mjs --only v3 --still 1,3 --out .tmp/film/look`,

@@ -1,7 +1,7 @@
-// node tools/film/cap.mjs [--out dir] [--only a,b] [--still] : every caption as transparent pictures at 3840×2160: <id>/in%03d.png, <id>/out%03d.png, <id>.json {x, y, w, h}
+// node tools/film/cap.mjs [--out dir] [--caps file] [--only a,b] [--still] : every caption as transparent pictures at 3840×2160: <id>/in%03d.png, <id>/out%03d.png, <id>.json {x, y, w, h}
 import fs from 'node:fs'; import path from 'node:path'; import { launch, pageUrl } from '../cdp.mjs';
 const A = process.argv.slice(2), opt = (n, d) => { const i = A.indexOf('--' + n); return i < 0 ? d : A[i + 1]; }, HERE = path.dirname(new URL(import.meta.url).pathname), WORK = path.resolve(HERE, '../../.tmp/film'), OUT = path.resolve(opt('out', path.join(WORK, 'cap'))), STILL = A.includes('--still');
-const { caps } = await import(path.join(HERE, 'caps.mjs')), only = opt('only', '').split(',').filter(Boolean), list = caps.filter((c) => !only.length || only.includes(c.id)); fs.mkdirSync(OUT, { recursive: true });
+const { caps } = await import(path.resolve(opt('caps', path.join(HERE, 'caps.mjs')))), only = opt('only', '').split(',').filter(Boolean), list = caps.filter((c) => !only.length || only.includes(c.id)); fs.mkdirSync(OUT, { recursive: true });
 const b = await launch({ width: 1920, height: 1080, scale: 2 }); let bad = 0; const T0 = Date.now();
 try { await b.goto('file://' + path.join(HERE, 'cap.html')); await b.send('Emulation.setDefaultBackgroundColorOverride', { color: { r: 0, g: 0, b: 0, a: 0 } }); await b.evaluate('document.fonts.ready.then(() => 1)');
   for (const c of list) { const d = path.join(OUT, c.id); fs.rmSync(d, { recursive: true, force: true }); fs.mkdirSync(d, { recursive: true });
