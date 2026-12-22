@@ -54,6 +54,7 @@ const files = {
     'src/music/pieces/houyi.js', // [composeB]
     'src/music/pieces/change.js', // [composeB]
     'src/music/pieces/cues.js', // [composeB] magpie · moonstair (kind cue)
+    'src/music/pieces/film.js', // [compose] five short songs from the trailer
     'src/sim/bullets.js',
     'src/sim/sim.js',
     'src/sim/beat.js', // [beat] beat clock, strike, resonance

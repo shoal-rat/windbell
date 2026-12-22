@@ -122,7 +122,7 @@ function tempoWords(chart, bpm) { const r = tempo(chart); return T('select.bpm',
 function stretch(c) {
   const B = c.beats || [], m = c.meter || 4, dur = c.dur || 60; let s = null;
   for (const x of c.sections || []) if (x.kind === 'peak' && x.t1 - x.t0 > 8 && (!s || x.level > s.level + 0.03)) s = x;
-  const at = s ? s.t0 : dur * 0.35; if (c.free || B.length < 8 * m) return { t0: at, t1: Math.min(dur - 0.2, at + 26) };
+  const at = s ? s.t0 : dur * 0.35; if (c.free || B.length < 6 * m) return { t0: at, t1: Math.min(dur - 0.2, at + 26) };
   const o = WB.chart.at(c, at + 0.05, {}), i = o.i - o.inBar, bt = (k) => WB.chart.beatTime(c, k), a = bt(i); let n = 4 * m; while (bt(i + n + 4 * m) - a < 30 && bt(i + n + 4 * m) < dur - 0.3) n += 4 * m;
   return { t0: Math.max(0, a), t1: Math.min(dur - 0.05, bt(i + n)) };
 }

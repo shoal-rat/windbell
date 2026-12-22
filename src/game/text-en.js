@@ -316,7 +316,7 @@ WB.textEnNames = {
   '织女': 'The Weaver', '牛郎': 'The Cowherd', '狐仙': 'The Fox', '精卫': 'Jingwei', '青女': 'Maid of Frost', '后羿': 'Hou Yi', '嫦娥': 'Chang\'e', '玉兔': 'Jade Hare', '吴刚': 'Wu Gang', '鲲': 'The Kun',
   '月门守夜人': 'Night Watch of the Moon Gate', '千柱林放风人': 'Keeper of the Winds', '雾垭山中人': 'She of the Mist Pass', '枫火谷题叶人': 'Poet of the Maple Gorge', '司霜神女': 'Lady of the First Frost', '射日者': 'Archer of the Suns',
   '月宫': 'The Moon Palace', '紫藤织云': 'Weaver of Clouds', '浮灯茶楼': 'The Lantern Tea House', '镜原衔石': 'The Bird that Carries Stones',
-  '狐灯茶话': 'Tea by Fox Light', '晴川': 'Clear River', '竹影': 'Bamboo Shadow', '流星': 'Shooting Stars', '御沟红叶': 'Red Leaves in the Moat', '衔石': 'Carrying Stones', '月门序': 'Moon Gate Prelude',
+  '狐灯茶话': 'Tea by Fox Light', '晴川': 'Clear River', '竹影': 'Bamboo Shadow', '流星': 'Shooting Stars', '无信': 'No Word', '乘风': 'Riding the Wind', '灯会': 'Lantern Fair', '十扇门': 'Ten Gates', '捎到了': 'Delivered', '御沟红叶': 'Red Leaves in the Moat', '衔石': 'Carrying Stones', '月门序': 'Moon Gate Prelude',
   '云锦机杼': 'Loom of Cloud Brocade', '霜不落': 'The Frost That Will Not Fall', '鹊桥': 'Magpie Bridge', '月阶': 'Stairs to the Moon', '九日': 'Nine Suns', '雾中薜荔': 'Creeper in the Mist', '月门更漏': 'Moon Gate Water Clock',
   '千柱风袋': 'A Bag of Wind', '圆缺': 'Full and Waning',
   '初更': 'First watch', '三更': 'Third watch', '五更': 'Fifth watch', '萤雪回廊': 'Gallery of Fireflies', '朱雀追月': 'Red Bird after the Moon', '月下万灯': 'Ten Thousand Lamps',

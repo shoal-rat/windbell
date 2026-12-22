@@ -36,6 +36,13 @@ A `WB.synth.note({inst, midi, vel, dur, soft?, …}, sr, maxS)` → `{L, R}` one
 | change | 圆缺 | duel, keeper change [composeB] — the finale | A 羽 | 72 · 84 · 96 | 3:33 | I 朔 19 · II 上弦 24 · III 既望 30; sung bar / open bar; full moon (III, 10 bars) the one loud place; motif answered, one bell |
 | magpie | 鹊桥 | cue [composeB] | A 羽 | 96 | 0:13.5 | wing flutters rising into one flute arch, bell |
 | moonstair | 月阶 | cue [composeB] | A 羽 | 108 | 0:12.9 | the bell motif 1 2 3 5 six times a step higher = 24 strikes, held chord, bell |
+| wuxin | 无信 | practice [film] | A 羽 | 72 | 0:27 | 7 bars, one movement: calm → build, ends on an open question |
+| chengfeng | 乘风 | practice [film] | C 宫 | 132 | 0:48 | 24 bars: lift · soar · higher · above |
+| denghui | 灯会 | practice [film] | F 宫 | 96 (swing .2) | 0:29 | 10 bars: street · grass · sit |
+| shishan | 十扇门 | duel, no keeper [film] | E 羽 | 156 | 0:57 | 34 bars: pocket · gates (ten bars, one door each) · fight · held · again |
+| shaodao | 捎到了 | practice [film] | A 羽 | 88 | 0:51 | 16 bars: letter · carry · home; the world tune sung to its end |
+
+C [film] = `src/music/pieces/film.js`: the trailer's five songs, one movement each, no keeper of their own; on the song page like any other tune.
 
 ## duel pieces, round 6b [composeA]
 C shape (checked by `tests/music.test.cjs` group `duel piece <id> [composeA]`): kind duel, keeper = id, 3 movements = 3 songs, tempo rises I < II < III, 150–215 s incl. 5 s tail, exact beats, a calm section (level ≤ 0.2) and a peak (≥ 0.9), band-share of chart events differs between movements (L1 ≥ 0.05) and sections (max L1 ≥ 0.3), all 5 stems used, the world tune quoted on bells in the second half, last onset = a bell, LUFS within ±1.5 dB of xianyue, ≥ 12× RT through `open`.

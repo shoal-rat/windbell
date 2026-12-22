@@ -48,7 +48,7 @@ Nobody tells you any of this. You find out by flying past.
 
 ## Bring your own song
 
-Thirteen original tunes to play come with the game, and three more to fly to. Drop an audio file of your own into the window and it listens for the beat, the sections and the loud and quiet parts, lays out a round on the spot, and asks a keeper to play it against you.
+Eighteen original tunes to play come with the game, and three more to fly to. Drop an audio file of your own into the window and it listens for the beat, the sections and the loud and quiet parts, lays out a round on the spot, and asks a keeper to play it against you.
 
 <p align="center"><img src="docs/img/en/song.svg" width="100%" alt="How a song becomes a round: decode, find the onsets, lay the grid, tell the sections apart, write the chart, apply the keeper's rule."></p>
 

@@ -182,7 +182,7 @@ function labelsPass(sim, project, cam) {
   let n = 0, m = 0;
   if (project) {
     const P = sim.p.pos;
-    for (const b of W.bells) {
+    if (sim.phase !== 'fight') for (const b of W.bells) { // no name tags while she fights
       if (m >= cand.length) break;
       const dist = Math.hypot(b.pos.x - P.x, b.pos.y - P.y, b.pos.z - P.z);
       if (dist > 160) continue;
