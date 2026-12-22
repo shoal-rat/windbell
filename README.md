@@ -18,7 +18,7 @@ Once, twenty-four flower winds went round these islands every year and carried p
 
 ## Fly close past a bell, and it rings
 
-<p align="center"><img src="docs/img/en/flight.webp" width="100%" alt="The traveller rushes past a wind bell high over a pond. The bell rings, and a ring of paper and a few petals open from it."></p>
+<p align="center"><img src="docs/img/en/flight.webp" width="100%" alt="The traveller flies over willows and ponds towards a wind bell that has gone silent. Floating islands stand along the horizon."></p>
 
 Keep flying straight and you are **riding the wind**. Rush past a bell that has gone silent and it rings, and the wind gets through to there again. There are more than two hundred floating islands, twenty-four bells, and eight wind courses to thread in one breath. If you lose track of where you were going, press <kbd>T</kbd>: a red paper thread leaves your wrist and points the way.
 
@@ -104,6 +104,7 @@ Where to look if you want to change something:
 | `src/ui` `src/game` | Interface, flow, saves, and every line of text in both languages |
 | `docs/JOURNEY.md` `docs/DESIGN.md` | How the game is meant to play, and the world behind it (in Chinese) |
 | `tools/walk.mjs` `tools/monkey.mjs` | A bot that flies the main line from start to end, and a player who presses everything at random to find what breaks |
+| `tools/film` | The trailer, filmed by the game itself, one picture at a time |
 | `legacy/v0` | The first prototype, kept as it was |
 
 It is tested in Chrome, whose engine Edge shares, and has been checked in WebKit, the engine of Safari: it starts, flies at 60 frames a second and plays a duel there. Nobody has tried Firefox yet.

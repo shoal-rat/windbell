@@ -358,7 +358,7 @@ const zh = {
   // ---- [life] creatures: names (journal, first sight) and the line said the first time one is seen ----
   'life.crane': '鹤', 'life.bluebird': '青鸟', 'life.paper': '纸鹤', 'life.kite': '鸢', 'life.finch': '山雀', 'life.egret': '白鹭', // [life]
   'life.deer': '鹿', 'life.fox': '狐', 'life.hare': '雪兔', 'life.squirrel': '松鼠', 'life.cat': '猫', 'life.koi': '锦鲤', 'life.frog': '蛙', 'life.kun': '鲲', // [life]
-  'life.seen.crane': '一行鹤从月亮前面过去，谁也没回头。', // [life]
+  'life.seen.crane': '一行鹤从天上过去，谁也没回头。', // [life]
   'life.seen.bluebird': '一只青鸟停在前面，等你跟上。它知道还没响的铃在哪。', // [life]
   'life.seen.paper': '纸鹤跟着你的尾风飞了一段，又回去了。', // [life]
   'life.seen.kite': '上升气流里，鸢一圈一圈不用扇翅膀。', // [life]

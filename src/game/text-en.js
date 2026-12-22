@@ -204,7 +204,7 @@ const en = {
   'note.lanterns.back': 'The houses at the back hang no lamps. They say no one comes from this side.',
   'life.crane': 'Crane', 'life.bluebird': 'Bluebird', 'life.paper': 'Paper crane', 'life.kite': 'Kite', 'life.finch': 'Tit', 'life.egret': 'Egret', 'life.deer': 'Deer', 'life.fox': 'Fox', 'life.hare': 'Snow hare',
   'life.squirrel': 'Squirrel', 'life.cat': 'Cat', 'life.koi': 'Koi', 'life.frog': 'Frog', 'life.kun': 'Kun',
-  'life.seen.crane': 'A line of cranes crosses the moon. None looks back.', 'life.seen.bluebird': 'A bluebird waits ahead for you to follow. It knows where the silent bells are.',
+  'life.seen.crane': 'A line of cranes crosses the sky. None looks back.', 'life.seen.bluebird': 'A bluebird waits ahead for you to follow. It knows where the silent bells are.',
   'life.seen.paper': 'Paper cranes ride your tailwind a while, then turn home.', 'life.seen.kite': 'In the rising air a kite circles without a wingbeat.',
   'life.seen.finch': 'A flock of tits bursts from the grass.', 'life.seen.egret': 'An egret stands in the paddy on one leg.', 'life.seen.deer': 'A deer lifts its head to look at you; one ear turns.',
   'life.seen.fox': 'A fox by the mountain gate looks at you, walks a few steps, looks back.', 'life.seen.hare': 'A hare on the snow: when it is still it is a lump of snow.',

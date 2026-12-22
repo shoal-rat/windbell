@@ -18,7 +18,7 @@
 
 ## 贴着风铃飞过去，它就响了
 
-<p align="center"><img src="docs/img/zh/flight.webp" width="100%" alt="旅人从池塘上空掠过一枚风铃，铃响了，荡开一圈纸环和几片花瓣。"></p>
+<p align="center"><img src="docs/img/zh/flight.webp" width="100%" alt="旅人飞过柳树和池塘，前面是一枚还没响的风铃，远处浮着一座座岛。"></p>
 
 一直向前飞，速度起来就是**乘风**。贴着哑掉的风铃掠过去，铃就响，风道跟着通到那里。二百多座浮空的岛，二十四枚铃，八条要一口气穿完的风径；忘了下一站去哪，按 <kbd>T</kbd>，一根红纸线会从手腕飘出去，替你指路。
 
@@ -104,6 +104,7 @@ python3 tools/bundle.py      # 打成单个 HTML
 | `src/ui` `src/game` | 界面、流程、存档、全部台词 |
 | `docs/JOURNEY.md` `docs/DESIGN.md` | 游玩设计和世界设定 |
 | `tools/walk.mjs` `tools/monkey.mjs` | 一个机器人把主线从头飞到尾，一个乱按键的玩家专找毛病 |
+| `tools/film` | 拍宣传片的工具：让游戏一帧一帧地自己拍自己 |
 | `legacy/v0` | 最初的原型，原样留着 |
 
 平时在 Chrome 里测试，Edge 是同一个内核；也在 Safari 的内核 WebKit 里跑过，开场、飞行（每秒 60 帧）和对决都正常。Firefox 还没有试过。
