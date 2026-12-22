@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><title>Windbell · folds</title><link rel="stylesheet" href="../style.css">
+<style>body{overflow:auto;height:auto;margin:0;padding:24px;background:#cfe4ea;font:14px/1.5 var(--serif);color:var(--yin)}main{display:grid;gap:22px;width:1500px;margin:auto}.row{display:flex;flex-wrap:wrap;gap:18px;align-items:flex-start}.ic{display:grid;justify-items:center;gap:6px;padding:14px;background:#fff9ec;border-radius:14px;font:18px/1 var(--brush);color:var(--jin-2)}.pg{width:760px;padding:20px 26px;background:var(--zq-1);border:4px solid #fff;border-radius:16px;box-shadow:var(--lift-2)}.pg.narrow{width:330px;padding:14px}</style></head>
+<body><main id="m"></main>
+<script src="../src/manifest.js" data-base="../" data-groups="pure,render"></script>
+<script>
+// Dev page: every figure of WB.folds large, the crane at five stages, and the page of the journal at three stages of a journey.
+WB_MANIFEST.ready.then(async () => {
+  for (const f of ['src/game/text-arts.js', 'src/ui/folds.js']) if (!(f.endsWith('folds.js') ? WB.folds : false)) await new Promise((r) => { const q = document.body.appendChild(document.createElement('script')); q.onload = r; q.src = '../' + f; });
+  const F = WB.folds, X = WB.arts, W = WB.world, m = document.getElementById('m'), div = (c, up) => { const e = (up || m).appendChild(document.createElement('div')); e.className = c; return e; };
+  const sim = (share, all) => { const s = WB.sim.create('normal'); W.bells.slice(0, Math.round(W.bells.length * share)).forEach((b) => s.visited.add(b.id)); W.notes.slice(0, Math.round(W.notes.length * share)).forEach((n) => s.found.add(n.id)); W.gates.slice(0, Math.round(W.gates.length * share)).forEach((g, i) => { s.won.add(g.id); s.grades[g.id] = [['harmony', 'pass', 'break'], ['harmony', 'harmony', 'harmony'], ['pass', 'pass', 'break']][i % 3]; });
+    for (let go = all; go;) { go = false; for (const n of X.TREE) if (X.learn(s, n.id)) go = true; } const own = X.FOLDS.filter((f) => f.keeper && X.level(s, f.id)); if (own.length) X.wear(s, own[own.length >> 1].id); return s; };
+  const r1 = div('row'); for (const f of X.FOLDS) { const c = div('ic', r1); c.append(F.icon(f.id, 150), WB.text.t('fold.' + f.id)); } { const c = div('ic', r1); c.append(F.icon('swallow', 150), 'swallow'); }
+  const r2 = div('row'); for (const k of [0, 0.15, 0.4, 0.75, 1]) div('ic', r2).append(F.crane(sim(k, true), 250));
+  const r3 = div('row'); for (const [k, all, pick] of [[0.2, false, null], [0.45, true, { art: 'chain' }], [1, true, { fold: 'leopard' }]]) { F.pick(pick); div('pg', r3).append(F.page(sim(k, all), false)); }
+  F.pick(null); div('pg narrow', r3).append(F.page(sim(0.45, true), false));
+  setTimeout(() => { window.__done = true; }, 600);
+});
+</script></body></html>

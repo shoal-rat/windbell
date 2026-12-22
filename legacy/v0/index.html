@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="《风铃结界》：一款可以自由飞行探索的原创立体弹幕游戏原型。">
+<title>风铃结界 / WIND BELL BARRIER</title>
+<link rel="stylesheet" href="style.css">
+<script defer src="sim.js"></script><script defer src="scene.js"></script><script defer src="game.js"></script>
+</head>
+<body>
+<main id="stage">
+<canvas id="view" aria-label="三维飞行与弹幕画面"></canvas>
+<div class="vignette"></div>
+<header><div class="brand"><span class="crest">◇</span><div>风铃结界<small>WIND BELL BARRIER</small></div></div><div class="actions"><button id="sound" aria-pressed="false">音效：关</button><button id="pause" disabled>暂停</button></div></header>
+<section id="hud" hidden aria-label="飞行状态">
+<div class="status">
+ <div class="status-kicker">旅人 <span id="place"></span></div>
+ <div id="hp"></div>
+ <div class="status-line"><span>灵符 <b id="charge">1</b></span><span>擦弹 <b id="graze">0</b></span><span>高度 <b id="alt">12</b></span></div>
+ <div id="objective"></div>
+</div>
+<div class="mapwrap"><canvas id="map" width="160" height="135" aria-label="地图"></canvas><div id="bellcounter"></div></div>
+<div id="bossbar" hidden><div class="bossname"><span>月门守夜人 · 弦月</span><span id="spellcount"></span></div><div id="spell"></div><div class="track" role="progressbar" aria-label="Boss 生命值" aria-valuemin="0" aria-valuemax="100"><span id="bosshealth"></span></div></div>
+<div id="notice"></div>
+<div class="hints"><span><kbd>WASD</kbd> 飞行</span><span><kbd>空格 / C</kbd> 升降</span><span><kbd>方向键 / 拖动</kbd> 转向</span><span><kbd>Z</kbd> 射击</span><span><kbd>Shift</kbd> 精确飞行</span><span><kbd>X</kbd> 闪避</span><span><kbd>E</kbd> 灵符</span></div>
+</section>
+<div id="touch" hidden aria-label="触屏飞行控制">
+ <div class="move"><button data-move="KeyW" aria-label="前进">↑</button><button data-move="KeyA" aria-label="左移">←</button><button data-move="KeyS" aria-label="后退">↓</button><button data-move="KeyD" aria-label="右移">→</button></div>
+ <div class="combat"><button data-move="Space">升</button><button data-move="KeyC">降</button><button data-move="KeyZ">射</button><button data-move="ShiftLeft">慢</button><button data-tap="dash">闪</button><button data-tap="bomb">符</button></div>
+</div>
+<section id="overlay" class="overlay">
+<div class="card" id="menu">
+ <p class="eyebrow"><span></span> 可玩原型 · 01</p>
+ <h1>风铃<span>结界</span></h1>
+ <p class="lead">山间三处风铃，月门一位守夜人。</p>
+ <p class="intro">先随意飞。靠近月门，弦月就会追上来邀你试符。开战前听过的风铃，会在最后一张符里替你留一条路。</p>
+ <div class="menu-buttons"><button id="start" class="primary">起飞 <span>↗</span></button><button id="easy">轻松模式</button></div>
+ <p class="controls-note">键盘或触屏 · 离线可玩 · 原创临时模型</p>
+</div>
+<div class="card result" id="result" hidden>
+ <p class="eyebrow"><span></span> 月门纪事</p>
+ <h2 id="result-title"></h2><p id="result-body"></p>
+ <div class="menu-buttons"><button id="retry" class="primary">从山门重来</button><button id="resume">继续飞行</button><button id="back">返回标题</button></div>
+</div>
+</section>
+</main>
+</body></html>

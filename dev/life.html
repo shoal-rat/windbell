@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Windbell · life gallery</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #0b1026; overflow: hidden; }
+  canvas { display: block; width: 100vw; height: 100vh; }
+  #info { position: fixed; left: 8px; top: 6px; font: 12px/1.4 ui-monospace, monospace; color: #c9cfee; pointer-events: none; white-space: pre; text-shadow: 0 1px 2px #000; }
+</style>
+</head>
+<body>
+<canvas id="view"></canvas>
+<div id="info"></div>
+<!-- Dev-only gallery of the living world (owner: life): every kind of WB.life in a row in open air, animated.
+     URL: ?kinds=crane,deer,… (default: all) · ?t=<day time> (0 midnight, 0.5 noon) · ?q=low|med|high
+          ?x=&y=&z= (where the row starts; default 0, 60, -400 in open sky south of home) · ?at=<index> (camera on one)
+          ?dist=<m> (camera distance, default 9) · ?yaw=<rad> (camera orbit) · ?pitch=<rad> · ?kun=1 (the 鲲 leaping in front)
+          ?freeze=1 (hold the pose) · ?info=1
+     Harness: node tools/shot.mjs --page dev/life.html --q "t=0.5" --ready "window.__wb&&__wb.isReady&&__wb.idle()" -->
+<script src="../src/manifest.js" data-base="../" data-manual></script>
+<script>
+// own loader: a file another owner has listed but not written yet is skipped instead of stopping the page
+const ready = new Promise((res) => {
+  const list = WB_MANIFEST.files.pure.concat(WB_MANIFEST.files.render); let i = 0;
+  const next = () => { if (i >= list.length) return res(); const s = document.createElement('script'); s.src = '../' + list[i++]; s.async = false; s.onload = next; s.onerror = next; document.body.appendChild(s); };
+  next();
+});
+ready.then(() => {
+  'use strict';
+  const V = WB.view, S = WB.sim, L = WB.life;
+  const qs = new URLSearchParams(location.search), num = (k, d) => (qs.get(k) === null ? d : Number(qs.get(k)));
+  const canvas = document.getElementById('view'), info = document.getElementById('info');
+  if (!V.init(canvas, { quality: qs.get('q') || 'high' })) { info.textContent = 'WebGL2 unavailable'; window.__wb = { isReady: true, failed: true }; return; }
+  const state = S.create('normal');
+  state.time = num('t', 0.5);
+  const x = num('x', 0), y = num('y', 60), z = num('z', -400);
+  const kinds = qs.get('kinds') ? qs.get('kinds').split(',') : null;
+  // ?world=x,y,z,yaw,pitch: no gallery — the real world there, its animals by habitat, the chase camera (the game
+  // page without the shell: for when another owner's file is missing mid-round). ?cam=yaw,pitch,dist: orbit instead.
+  const world = qs.get('world') ? qs.get('world').split(',').map(Number) : null;
+  if (world) {
+    state.p.pos = { x: world[0], y: world[1], z: world[2] }; state.p.yaw = world[3] || 0; state.p.pitch = world[4] || 0;
+    if (qs.get('kunx')) L.debug.kun = { x: num('kunx', 0), z: num('kunz', 0), yaw: num('kunyaw', 0), out: num('kunout', 1), s: num('kuns', 0.5) };
+    if (qs.get('cranes') !== null) L.debug.cranesToMoon(state, num('cranes', 0), world[0], world[1], world[2]);
+    L.step(state, 0);
+    // ?pass=<kind>,<speed>: she flies a straight line 2.5 m over the ground past the nearest group of <kind> (start 45 m
+    // before it, 5 m beside it), fixed 1/60 s steps (frame-exact, whatever the page's fps): the answer in three frames
+    let pass = null;
+    if (qs.get('pass')) {
+      const [pk, pv] = qs.get('pass').split(','); const a = L.debug.aim(state, pk, 45, 2.5);
+      if (a) {
+        const fx = Math.sin(a[3] - 0.32), fz = Math.cos(a[3] - 0.32);
+        pass = { x: a[0] + fz * 5, z: a[2] - fx * 5, fx, fz, v: Number(pv) || 24 };
+        state.p.yaw = a[3] - 0.32; state.p.pitch = -0.05;
+      }
+    }
+    const cam = qs.get('cam') ? qs.get('cam').split(',').map(Number) : null;
+    let frames = 0, last = performance.now();
+    const waiters = [], freeze = qs.get('freeze') === '1';
+    const tick = (now) => {
+      const dt = Math.min(0.05, (now - last) / 1000); last = now;
+      if (pass) {
+        const h = 1 / 60, p = state.p; pass.x += pass.fx * pass.v * h; pass.z += pass.fz * pass.v * h;
+        const sf = WB.world.surface(pass.x, pass.z, p.pos.y + 10);
+        p.pos.x = pass.x; p.pos.z = pass.z; p.pos.y = (sf ? sf.y : p.pos.y - 2.5) + 2.5;
+        p.vel.x = pass.fx * pass.v; p.vel.y = 0; p.vel.z = pass.fz * pass.v; p.speed = pass.v; p.low = 1; p.ground = sf ? sf.y : -60;
+        state.clock += h; L.step(state, h);
+      } else if (!freeze) { const yaw = state.p.yaw, pitch = state.p.pitch; S.step(state, {}, dt); state.p.yaw = yaw; state.p.pitch = pitch; state.time = num('t', 0.5); }
+      V.draw(state, { dt, alpha: 0, focus: false, menu: false, photo: cam ? { yaw: cam[0], pitch: cam[1], dist: cam[2], fov: cam[3] || 0.9 } : null, hud: false, events: state.events.splice(0) });
+      frames++; if (frames === 1) api.isReady = true;
+      for (let i = waiters.length - 1; i >= 0; i--) if (frames >= waiters[i].n) { waiters[i].res(frames); waiters.splice(i, 1); }
+      requestAnimationFrame(tick);
+    };
+    const api = window.__wb = { isReady: false, sim: () => state, stats: () => V.stats(), idle: () => V.idle(), time: (t) => { state.time = t; },
+      frames: (n) => new Promise((res) => waiters.push({ n: frames + n, res })), quality: (q) => V.setQuality(q), counts: () => WB.lifeView.debug.counts() };
+    requestAnimationFrame(tick);
+    return;
+  }
+  const G = L.debug.gallery(state, x, y, z, kinds);
+  let len = 0; for (let i = 0; i < G.n; i++) if (G.kind[i]) len = Math.max(len, G.x[i] - x);
+  if (qs.get('kun') === '1') L.debug.kun = { x: x + len / 2 + 40, z: z + 260, yaw: -1.2, out: 1, s: 0.45 };
+  const at = qs.get('at') === null ? -1 : Number(qs.get('at'));
+  let tx = x + len / 2, ty = y + 0.5, tz = z;
+  if (at >= 0) { let c = 0; for (let i = 0; i < G.n; i++) if (G.kind[i]) { if (c++ === at) { tx = G.x[i]; ty = G.y[i] + 0.4; tz = G.z[i]; } } }
+  const photo = { yaw: num('yaw', Math.PI), pitch: num('pitch', 0.05), dist: num('dist', at >= 0 ? 3 : 9 + len * 0.55), fov: 0.75 };
+  let frames = 0, last = performance.now();
+  const waiters = [], freeze = qs.get('freeze') === '1';
+  function tick(now) {
+    const dt = Math.min(0.1, (now - last) / 1000); last = now;
+    if (!freeze) { state.clock += dt; L.step(state, dt); }
+    state.p.pos.x = tx; state.p.pos.y = ty - 1; state.p.pos.z = tz;
+    V.draw(state, { dt, alpha: 0, focus: false, menu: false, photo, hud: false });
+    frames++;
+    if (frames === 1) api.isReady = true;
+    for (let i = waiters.length - 1; i >= 0; i--) if (frames >= waiters[i].n) { waiters[i].res(frames); waiters.splice(i, 1); }
+    if (qs.get('info') === '1' && frames % 15 === 0) { const s = V.stats(); info.textContent = `${s.tier} draws ${s.draws} tris ${s.tris} ` + JSON.stringify(WB.lifeView.debug.counts()); }
+    requestAnimationFrame(tick);
+  }
+  const api = window.__wb = {
+    isReady: false, sim: () => state, stats: () => V.stats(), idle: () => V.idle(), time: (t) => { state.time = t; },
+    frames: (n) => new Promise((res) => waiters.push({ n: frames + n, res })), quality: (q) => V.setQuality(q),
+  };
+  requestAnimationFrame(tick);
+});
+</script>
+</body>
+</html>

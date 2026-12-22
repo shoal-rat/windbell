@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Windbell · actors gallery</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #0b1026; overflow: hidden; }
+  canvas { display: block; width: 100vw; height: 100vh; }
+  #info { position: fixed; left: 8px; top: 6px; font: 12px/1.4 ui-monospace, monospace; color: #c9cfee; pointer-events: none; white-space: pre; text-shadow: 0 1px 2px #000; }
+</style>
+</head>
+<body>
+<canvas id="view"></canvas>
+<div id="info"></div>
+<!-- Dev-only gallery of the people (owner: cast). Every cut-out on a turntable under the real sky.
+     URL: ?who=traveller,xianyue,… or ?who=all or ?who=folk, the townsfolk (default: the first five) · ?pose=stand|sit|kneel|float (all; liezi sits by default) · ?view=front|side|back|turn · ?dist=2|8|30 (m)
+          ?x=&y=&z= (stage in the world, e.g. on the ground at spawn: x=0&y=2.6&z=-186) · ?cam=<rad> (turn camera and stage;
+          cam=3.1416&view=back = seen from behind looking north, toward the moon, as in play)
+          ?at=<name> (focus one figure) · ?mode=hover|cruise|wind|focus (the traveller) · ?q=low|med|high · ?t=<day time>
+     Harness: node tools/shot.mjs --page dev/actors.html --q "view=front&dist=8" --ready "window.__wb&&__wb.isReady&&__wb.idle()" -->
+<script src="../src/manifest.js" data-base="../" data-groups="pure,render"></script>
+<script>
+WB_MANIFEST.ready.then(() => {
+  'use strict';
+  const V = WB.view, S = WB.sim;
+  const qs = new URLSearchParams(location.search);
+  const canvas = document.getElementById('view'), info = document.getElementById('info');
+  if (!V.init(canvas, { quality: qs.get('q') || 'high' })) { info.textContent = 'WebGL2 unavailable'; window.__wb = { isReady: true, failed: true }; return; }
+  const state = S.create('normal');
+  if (qs.get('t')) state.time = Number(qs.get('t'));
+  const ALL = WB.cast.ids.filter((id) => WB.cast.get(id).role !== 'creature');
+  const opts = { who: (qs.get('who') === 'all' ? ALL.join(',') : qs.get('who') === 'folk' ? WB.folk.TYPES.join(',') : qs.get('who') || 'traveller,xianyue,liezi,xiang,luoshen').split(','), pose: qs.get('pose') || null, view: qs.get('view') || 'front',
+    dist: Number(qs.get('dist') || 8), at: qs.get('at') || null, mode: qs.get('mode') || 'hover', yaw: null, pitch: Number(qs.get('pitch') || 0.02),
+    cam: Number(qs.get('cam') || 0), x: Number(qs.get('x') || 0), y: Number(qs.get('y') || 30), z: Number(qs.get('z') || -300), h: qs.get('h') ? Number(qs.get('h')) : null };
+  const GAP = Number(qs.get('gap') || 1.5);
+  let stage = [];
+  function layout() {
+    stage = opts.who.map((who, i) => {
+      const x = opts.x + (i - (opts.who.length - 1) / 2) * GAP;
+      const st = { who, kind: who === 'traveller' ? 'traveller' : 'stage', pose: opts.pose || (who === 'liezi' ? 'sit' : 'stand'), yaw: 0, pos: { x, y: opts.y, z: opts.z }, id: 'stage' + i, radius: 0.0001 };
+      if (who === 'traveller') st.p = travellerState(st);
+      return st;
+    });
+    stage.target = { x: opts.x, y: opts.y + 1.2, z: opts.z + 30 };
+    WB.actors.stage = stage;
+  }
+  // a stand-in sim player for the traveller on the stage (mode = hover | cruise | wind | focus)
+  function travellerState(st) {
+    const m = opts.mode, sp = m === 'wind' ? 44 : m === 'cruise' ? 26 : m === 'focus' ? 0 : 0;
+    return { pos: { x: st.pos.x, y: st.pos.y + 1.0, z: st.pos.z }, vel: { x: 0, y: 0, z: sp }, yaw: 0, pitch: 0, wind: m === 'wind' ? 1 : 0, windOn: m === 'wind', low: 0,
+      dash: 0, dashLeft: 0, inv: 0, speed: sp, hp: 5, stage: true, focus: m === 'focus' };
+  }
+  layout();
+  state.p.pos = { x: opts.x, y: opts.y + 0.2, z: opts.z };
+  let frames = 0, last = performance.now(), t0 = performance.now();
+  const waiters = [];
+  function tick(now) {
+    const dt = Math.min(0.1, (now - last) / 1000); last = now;
+    const tt = (now - t0) / 1000;
+    const turn = (opts.view === 'turn' ? tt * 0.6 : opts.view === 'side' ? Math.PI / 2 : opts.view === 'back' ? Math.PI : 0) - opts.cam;
+    for (const st of stage) { st.yaw = turn; if (st.p) st.p.yaw = turn; }
+    // focus one figure: the camera orbits it
+    let cx = opts.x, cy = opts.y, cz = opts.z;
+    const f = opts.at ? stage.find((s) => s.who === opts.at) : null;
+    const hh = f ? (WB.cast.get(f.who) || { build: { h: 1.6 } }).build.h : 1.6;
+    if (f) { cx = f.pos.x; cz = f.pos.z; cy = f.pos.y + (opts.h !== null ? opts.h : opts.dist <= 2.5 ? hh * 0.9 : hh * 0.55); }
+    else cy = opts.y + (opts.h !== null ? opts.h : 0.85);
+    state.p.pos.x = cx; state.p.pos.y = cy - 1; state.p.pos.z = cz;
+    V.draw(state, { dt, alpha: 0, focus: opts.mode === 'focus', menu: false, photo: { yaw: Math.PI + opts.cam, pitch: -opts.pitch, dist: opts.dist, fov: opts.dist <= 2.5 ? 0.5 : 0.9 }, hud: false });
+    frames++;
+    if (frames === 1) api.isReady = true;
+    for (let i = waiters.length - 1; i >= 0; i--) if (frames >= waiters[i].n) { waiters[i].res(frames); waiters.splice(i, 1); }
+    if (qs.get('info') === '1' && frames % 15 === 0) { const s = V.stats(); info.textContent = `${s.tier} draws ${s.draws} tris ${s.tris}  actors ${WB.actors.stats.figures} figs ${WB.actors.stats.tris} tris  q ${s.queue}`; }
+    requestAnimationFrame(tick);
+  }
+  const api = window.__wb = {
+    isReady: false, sim: () => state, stats: () => Object.assign(V.stats(), { actors: WB.actors.stats }), idle: () => V.idle(),
+    frames: (n) => new Promise((res) => waiters.push({ n: frames + n, res })),
+    set(o) { Object.assign(opts, o); layout(); return opts; }, quality: (q) => V.setQuality(q),
+  };
+  requestAnimationFrame(tick);
+});
+</script>
+</body>
+</html>

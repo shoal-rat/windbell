@@ -1,0 +1,12 @@
+# scratch space of the tools: pictures, private Chrome profiles, logs
+.tmp/
+.DS_Store
+node_modules/
+
+# built by tools/bundle.py; the release carries it
+Windbell_Play.html
+
+# your own songs (tools/addmusic.py) stay on your machine
+music/*
+!music/README.md
+!music/index.js

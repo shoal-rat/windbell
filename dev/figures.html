@@ -1,0 +1,15 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><title>Windbell · figures</title><link rel="stylesheet" href="../style.css">
+<style>body{overflow:auto;height:auto;margin:0;padding:26px;background:#fdf6e6;font:14px/1.5 var(--serif);color:var(--yin)}main{display:grid;gap:22px;width:1228px;margin:auto}section{display:grid;grid-template-columns:repeat(8,1fr);gap:20px 12px}figure{margin:0;display:grid;justify-items:center;gap:6px}figcaption{font:18px/1 var(--brush);letter-spacing:.1em;color:var(--jin-2)}</style></head>
+<body><main id="m"></main>
+<script src="../src/manifest.js" data-base="../" data-groups="pure,render"></script>
+<script>
+// Dev page: every person and every animal of WB.figure, as the cards of the interface show them.
+WB_MANIFEST.ready.then(() => new Promise((r) => { const q = document.body.appendChild(document.createElement('script')); q.onload = r; q.src = '../src/ui/figure.js'; })).then(() => {
+  const F = WB.figure, m = document.getElementById('m'), add = (list, f, name) => { const s = m.appendChild(document.createElement('section')); for (const k of list) { const g = s.appendChild(document.createElement('figure')); g.appendChild(f(k)); g.appendChild(document.createElement('figcaption')).textContent = name(k); } };
+  add(WB.cast.ids.filter((id) => WB.cast.get(id).role !== 'creature' && F.has(id)), (id) => F.person(id, { w: 128, h: 152 }), (id) => WB.text.name(WB.cast.name(id)) || id);
+  add(WB.life.NAMES.slice(1).concat(['kun']), (k) => F.beast(k, { w: 132, h: 92 }), (k) => WB.text.t('life.' + k));
+  if (/full/.test(location.search)) add(WB.cast.ids.filter((id) => F.has(id)), (id) => F.person(id, { w: 140, h: 190, crop: 'full' }), (id) => id);
+  setTimeout(() => { window.__done = true; }, 1500);
+});
+</script></body></html>

@@ -1,0 +1,245 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Windbell · fx gallery</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #0b1026; overflow: hidden; }
+  canvas { display: block; width: 100vw; height: 100vh; }
+  #info { position: fixed; left: 8px; top: 6px; font: 12px/1.4 ui-monospace, monospace; color: #c9cfee; pointer-events: none; white-space: pre; text-shadow: 0 1px 2px #000; }
+  #ui { position: fixed; right: 8px; top: 6px; font: 12px ui-monospace, monospace; color: #c9cfee; background: #0b102699; padding: 6px 8px; border-radius: 6px; }
+  #ui label { display: block; margin: 2px 0; }
+  #ui[hidden] { display: none; }
+</style>
+</head>
+<body>
+<canvas id="view"></canvas>
+<div id="info"></div>
+<div id="ui" hidden>
+  <label>BPM <input id="bpm" type="range" min="0" max="200" step="1" value="120"> <span id="bpmv">120</span></label>
+  <label>hour <input id="hour" type="range" min="0" max="1" step="0.01" value="0"> <span id="hourv">0</span></label>
+</div>
+<!-- Dev-only effect gallery (owner: fx). Every bullet kind and every effect on a slow turntable high above the archipelago,
+     under the real sky, with a beat that drives the breathing of everything.
+     URL: ?q=low|med|high · ?d=near|mid|far (2 m / 20 m / 120 m) · ?kind=<bullet kind> (one kind; default: the row of all)
+          · ?t=<day 0..1> (0 midnight, 0.5 noon) · ?bpm=<n> (0 = no beat) · ?fx=<effect>[,<effect>] · ?n=<bullets> (a field of n mixed bullets)
+          · ?grid=1 (one wall at noon: all bullets above, all folded figures below; ?o= ?lv= as for folds)
+          · ?yaw= ?pitch= · ?ui=1 (sliders) · ?info=1
+     Effects: strike (妙 + 准 alternating with cancels) · cancel · echo · harmony · res (resonance 0..4) · skim · loop · bind · bomb
+              · column · wave · keeper (the song-ring clock) · arrive (bullets landing on the beat) · hard · telegraph · wake.
+              · folds (every figure of WB.fxArts.FIG; ?o=0..1 how far open, ?lv=0|1|2 sheets)
+              · paper (WB.fxPaper outside a duel: the two rings of a way, a bell's ribbon pole, pinwheel, crane, magpie, silhouette, rosette, card, scissors).
+     Script: __wb.view(d, kind, yaw, pitch) · __wb.fire(name) · __wb.beat(bpm) · __wb.time(t) · __wb.isReady · __wb.idle() · __wb.stats() (V + WB.fx)
+     Harness: node tools/shot.mjs --page dev/fx.html --q "d=near&kind=lantern" --ready "window.__wb&&__wb.isReady&&__wb.idle()" -->
+<script src="../src/manifest.js" data-base="../" data-groups="pure,render"></script>
+<script>
+WB_MANIFEST.ready.then(() => {
+  'use strict';
+  const V = WB.view, S = WB.sim, MK = WB.meshkit, MA = WB.math;
+  const qs = new URLSearchParams(location.search);
+  const canvas = document.getElementById('view'), info = document.getElementById('info');
+  const ok = V.init(canvas, { quality: qs.get('q') || 'high' });
+  if (!ok) { info.textContent = 'WebGL2 unavailable'; window.__wb = { isReady: true, failed: true, idle: () => true }; return; }
+  for (const s of ['actors', 'verbs', 'feel']) if (V.module(s)) V.removeModule(s);
+  const GY = 420, GX = 0, GZ = 0;
+  // ---- neutral ground disc (lit, shadowed, fogged through the shared material): a pale cloud-like floor
+  let ground = null;
+  const M = WB.mat.mat4(); WB.mat.identity(M); WB.mat.translate(M, M, GX, GY - 3, GZ);
+  const TINT = [1, 1, 1, 0];
+  V.addModule({
+    name: 'dev.ground', slot: 'dev.ground', order: 15,
+    init(g) { const d = MK.disc({ r: 400, seg: 64, rings: 8 }); ground = g.mesh(MK.colorize(d, () => MA.srgb('#aab0c4'), { mode: 'set' })); },
+    shadow() { const P = V.standard({ shadow: true }); P.use(); P.set('uModel', M); P.set('uTint', TINT); ground.draw(); },
+    opaque() { const P = V.standard(); P.use(); P.set('uModel', M); P.set('uTint', TINT); ground.draw(); },
+    dispose() { if (ground) ground.dispose(); },
+  });
+
+  // ---- the paper of the way (round 8a): what WB.fxPaper cuts outside a duel, on demand (?fx=paper)
+  if ((qs.get('fx') || '').split(',').includes('paper')) {
+    V.addModule({
+      name: 'dev.paper', slot: 'dev.paper', order: 40,
+      update(frame) {
+        const FP = WB.fxPaper; if (!FP) return; FP.begin(frame);
+        const t = frame.time, c = FP.col, W = c('white'), way = c('way'), wayD = c('wayD'), wind = c('wind'), bell = c('bell');
+        FP.wreath(GX - 7, GY + 4, GZ + 12, 0.2, 0, -0.98, 4.5, way, wayD, 0.85 * t, 1, false, 0.34, 0.5, 0.5 + 0.5 * Math.sin(t * 6));
+        FP.wreath(GX - 10, GY + 5, GZ + 40, 0.2, 0, -0.98, 4.5, wind, W, 0.22 * t, 1, true, 0.29, 0.5, 0);
+        FP.pole(GX + 9, GY - 3, GZ + 16, 0, 1, 0, 60, 1.8, 0.65, bell, W, 0.3, 0.45, 1);
+        ['pinwheel', 'crane', 'magpie', 'figure', 'rosette', 'card', 'scissors'].forEach((k, i) => { const x = GX - 3 + i * 1.7, y = GY + 1.2 + (i & 1) * 1.6, z = GZ + 3; FP.faceEye(x, y, z, k === 'pinwheel' ? t * 3 : 0.15 * Math.sin(t + i)); FP.put(FP.ID[k], x, y, z, 0.7, i & 1 ? wayD : way, i & 1 ? way : W, 0.4 * Math.sin(t * 3 + i), 0.5); });
+      },
+    });
+  }
+
+  // ---- [arts] the folds as figures (?fx=folds): every figure of WB.fxArts.FIG on a turntable, ?o= how far it is open (none: it opens and shuts), ?lv=0|1|2 sheets
+  const GRID = qs.get('grid') === '1'; // one wall: every bullet above, every folded figure below (9 in a row)
+  if (GRID || (qs.get('fx') || '').split(',').includes('folds')) {
+    V.addModule({
+      name: 'dev.folds', slot: 'dev.folds', order: 40,
+      update(frame) {
+        const FP = WB.fxPaper, A = WB.fxArts; if (!FP || !A) return; FP.begin(frame);
+        const pen = FP.pen, t = frame.time, G = A.FIG, K = A.PAP, lv = Number(qs.get('lv') || 0), o = qs.get('o') !== null ? Number(qs.get('o')) : Math.max(0, Math.min(1, 1.6 * Math.abs(((t / 3) % 1) * 2 - 1) - 0.2)), W = FP.col('white');
+        const at = (i, s, turn) => { const x = GX + (GRID ? (i % 9 - 4) * 1.85 : (i % 6 - 2.5) * 2.75), y = GY + (GRID ? 3.1 - Math.floor(i / 9) * 2.0 : 7.0 - Math.floor(i / 6) * 2.75), z = GRID ? GZ : GZ - 6, a = turn === undefined ? 0.5 * Math.sin(t * 0.7 + i) - 0.5 : turn; return { x, y, z, s: GRID ? s * 0.68 : s, a }; };
+        const side = (i, s, turn) => { const c = at(i, s, turn); A.pose(c.x, c.y, c.z, Math.cos(c.a), 0, Math.sin(c.a), 0, 1, 0, c.s); }, front = (i, s) => { const c = at(i, s); A.facing(c.x, c.y, c.z, c.s, 0); };
+        side(0, 0.75); G.lamp(o, 0, lv, 0.1); side(1, 0.75); G.lamp(o, 1, lv, 0.2); front(2, 1.15); G.wheel(o, 4 + 2 * lv, lv, false); side(3, 1.0); G.leopard(o, 0, lv, t); side(4, 1.0); G.leopard(o, 1, lv, t); front(5, 1.0); G.knot(o, lv);
+        front(6, 1.0); G.double(o, lv, 0); side(7, 0.95); G.bird(o, 0.5 * Math.sin(t * 5), 0, K.swallow.a, K.swallow.b, FP.col('ink'), W); side(8, 0.95); G.bird(o, 0.5 * Math.sin(t * 5), 1, K.pebble.a, K.pebble.b, K.pebble.i, W); pen.push(); pen.move(1.16, -0.1, 0); pen.stretch(0.24, 0.24, 0.24); G.stone(K.pebble.i, W); pen.pop(); front(9, 1.2); G.snow(o, lv, 0); front(10, 1.1); G.snow(1, lv, 0.6); side(11, 1.1); G.bow(o, 0.8, lv);
+        side(12, 2.0); G.arrow(o, lv, 1); front(13, 1.0); G.moon(o, lv, 0.7); side(14, 1.15); G.bell(o, lv, 0.3); front(15, 1.3); G.fan(o, K.jade.a, K.jade.b, K.jade.b, W, 1); { const c = at(16, 1.2); A.ground(); pen.at(c.x, c.y - 0.4, c.z, c.s); G.flower(o, 8, K.lotus.a, K.lotus.b, FP.col('way'), W, 0.5, 0.26, 0, 1, t * 0.3); } front(17, 1.3); G.plate(o, K.jade.a, K.jade.b, FP.col('way'));
+      },
+    });
+  }
+
+  // ---- the sim state we fabricate (frozen sim; we own every field the fx slot reads)
+  const s = S.create('normal');
+  s.phase = (qs.get('fx') || '') ? 'fight' : 'explore';
+  s.p.pos = { x: GX, y: GY + 2, z: GZ - 16 }; s.p.vel = { x: 0, y: 0, z: 0.01 }; s.p.speed = 0; s.p.windOn = false; s.p.wind = 0;
+  s.time = qs.get('t') !== null ? Number(qs.get('t')) : GRID ? 0.42 : 0;
+  s.boss = null; s.enemy = []; s.friendly = []; s.loops = []; s.rings = []; s.effects = []; s.warnings = [];
+  const KINDS = Object.keys(WB.bullets.kinds);
+  const one = qs.get('kind');
+  const want = one ? [one] : KINDS;
+  // the row: each kind on a turntable of its own
+  const SPOT = {};
+  want.forEach((k, i) => {
+    SPOT[k] = GRID ? { x: GX + (i % 10 - 4.5) * 1.8, y: GY + 8.9 - Math.floor(i / 10) * 1.85, z: GZ } : { x: GX + (i - (want.length - 1) / 2) * 3.2, y: GY + 2, z: GZ };
+  });
+  const turn = [];
+  function makeRow() {
+    s.enemy.length = 0; turn.length = 0;
+    want.forEach((k, i) => {
+      const K = WB.bullets.kind(k), c = SPOT[k];
+      for (let m = 0; m < (one ? 5 : 1); m++) {
+        const e = { p: { x: c.x, y: c.y, z: c.z }, vel: { x: 0, y: 0, z: 0 }, r: K.r, kind: k, w: K.w, color: K.color, ttl: 9, age: 1, swept: false, grace: 0, at: 0, hard: false, guard: false };
+        s.enemy.push(e); turn.push({ e, cx: c.x, cy: c.y, cz: c.z, rad: one ? (m === 0 ? 0 : 1.6 + m * 0.5) : 0.35, ph: m * 1.3 + i });
+      }
+    });
+  }
+  function makeField(n) {
+    s.enemy.length = 0; turn.length = 0;
+    const rnd = MA.rng(77);
+    for (let i = 0; i < n; i++) {
+      const k = KINDS[i % KINDS.length], K = WB.bullets.kind(k);
+      const a = rnd() * Math.PI * 2, r = 4 + rnd() * 26, y = GY + 2 + (rnd() - 0.5) * 18;
+      const e = { p: { x: GX + Math.cos(a) * r, y, z: GZ + 12 + Math.sin(a) * r }, vel: { x: 0, y: 0, z: 0 }, r: K.r, kind: k, w: K.w, color: K.color, ttl: 9, age: 1, swept: false, grace: 0, at: 0, hard: i % 17 === 0, guard: false };
+      s.enemy.push(e); turn.push({ e, cx: GX, cy: y, cz: GZ + 12, rad: r, ph: a, sp: 0.08 + rnd() * 0.1 });
+    }
+  }
+  const N = Number(qs.get('n') || 0);
+  if (N) makeField(N); else makeRow();
+
+  // ---- the beat: fabricated s.beat (the shape WB.beat publishes)
+  let bpm = qs.get('bpm') !== null ? Number(qs.get('bpm')) : 120;
+  let chart = bpm > 0 ? WB.chart.metronome(bpm, 90, { id: 'fx-gallery' }) : null;
+  s.beat = s.beat || {};
+  Object.assign(s.beat, { on: bpm > 0, chart, t: 0, rate: 1, i: 0, ph: 0, len: bpm ? 60 / bpm : 0.5, bar: 0, inBar: 0, meter: 4, pulse: 0, down: 0, bpm });
+  function stepBeat(dt) {
+    const B = s.beat; if (!B.on) { B.pulse = 0; B.down = 0; return; }
+    B.t += dt; const len = 60 / bpm, f = B.t / len, i = Math.floor(f);
+    B.pulse *= Math.exp(-6 * dt); B.down *= Math.exp(-3 * dt);
+    if (i !== B.i) { B.i = i; B.pulse = 1; if (i % 4 === 0) { B.down = 1; s.events.push('bar:' + (i / 4)); } s.events.push('beat:' + i); }
+    B.ph = f - i; B.inBar = i % 4; B.bar = Math.floor(i / 4); B.len = len;
+    if (B.t > chart.dur - 1) B.t = 0;
+  }
+
+  // ---- effects on demand
+  const FX = (qs.get('fx') || '').split(',').filter(Boolean);
+  const keeper = () => { if (!s.boss) s.boss = { id: 'xianyue', pos: { x: GX, y: GY + 4, z: GZ + 22 }, vel: { x: 0, y: 0, z: 0 }, hp: 900, max: 1100, song: 1, songs: [], time: 60, hit: 0, bound: 0 }; return s.boss; };
+  if (FX.length) keeper();
+  const fireT = {};
+  function fire(name) {
+    const p = s.p.pos, b = keeper();
+    if (name === 'strike') { const miao = (fireT.n = (fireT.n || 0) + 1) % 2; s.events.push(miao ? 'strike:miao' : 'strike:zhun', 'cancel:6'); s.p.res = Math.min(4, (s.p.res || 0) + 1);
+      for (let k = 0; k < 6; k++) { const a = k * 1.05; s.enemy.push({ p: { x: p.x + Math.cos(a) * 4, y: p.y + Math.sin(a * 2), z: p.z + Math.sin(a) * 4 }, vel: { x: 0, y: 0, z: 0 }, r: 0.55, kind: 'petal', w: 0, ttl: 0.02, age: 1 }); } }
+    else if (name === 'cancel') s.events.push('cancel:4');
+    else if (name === 'echo') { for (let k = 0; k < 10; k++) { const a = k * 0.63; s.friendly.push({ p: { x: p.x + Math.cos(a) * 3, y: p.y + 1 + Math.sin(a) * 2, z: p.z + 2 }, vel: { x: Math.cos(a) * 6, y: 4, z: 18 }, ttl: 1.6, damage: k % 2 ? 4 : 2, kind: 'echo', age: 0.2 }); } s.events.push('echo:10'); }
+    else if (name === 'skim') { s.p.vel = { x: 40, y: 0, z: 4 }; s.events.push('skim:150'); }
+    else if (name === 'bomb') s.events.push('bomb');
+    else if (name === 'bind') s.events.push('bind');
+    else if (name === 'loop') { const n = 24, poly = new Float32Array(n * 2); for (let k = 0; k < n; k++) { const a = k / n * Math.PI * 2; poly[k * 2] = GX + Math.cos(a) * 14; poly[k * 2 + 1] = GZ + 4 + Math.sin(a) * 11; } s.loops.push({ t: s.clock, poly, n, y0: GY - 4, y1: GY + 8, cx: GX, cy: GY + 2, cz: GZ + 4, r: 13, count: 10, bound: false }); }
+    else if (name === 'wave') s.rings.push({ bell: 'x', x: GX + 10, y: GY + 4, z: GZ + 10, age: 0, r: 1, max: 70 });
+    else if (name === 'graze') s.events.push('graze');
+    else if (name === 'hit') s.events.push('hit');
+  }
+  function sustain(dt) {
+    const p = s.p, b = s.boss;
+    if (FX.includes('res')) p.res = Math.floor((s.clock * 0.5) % 5);
+    if (FX.includes('harmony')) { p.res = 4; p.harmony = 6; }
+    if (FX.includes('wake') || FX.includes('harmony')) {
+      // a curling wake ahead of the camera
+      const w = s.wake; w.n = 0; w.head = 0;
+      for (let k = 0; k < 120; k++) { const a = k * 0.06, x = GX + Math.cos(a) * 10, z = GZ + 6 + Math.sin(a) * 8, y = GY + 2 + Math.sin(a * 0.7); w.head = (w.head + 1) % 160; w.x[w.head] = x; w.y[w.head] = y; w.z[w.head] = z; w.t[w.head] = s.clock - (120 - k) * 0.03; w.n++; }
+    }
+    if (FX.includes('column')) S.columns = () => [{ id: 'c', pos: { x: GX + 6, y: GY + 4, z: GZ + 10 } }];
+    if (FX.includes('telegraph')) { s.warnings.length = 0; s.warnings.push({ kind: 'line', p: { x: GX - 12, y: GY + 3, z: GZ + 14 }, end: { x: GX + 12, y: GY + 3, z: GZ + 2 }, r: 0.9, time: (s.clock % 2), max: 2 }, { kind: 'sphere', p: { x: GX + 8, y: GY + 4, z: GZ + 18 }, r: 3, time: (s.clock % 2), max: 2 }); }
+    if (FX.includes('arrive') && s.beat.on) for (const e of s.enemy) { const len = s.beat.len, k = Math.round((s.beat.t + len * 0.5 + (e.p.x * 0.07 % 1 + 1) % 1 * len) / len); e.at = k * len; }
+    if (FX.includes('hard')) for (const e of s.enemy) e.hard = true;
+    if (b) b.hit = Math.max(0, (b.hit || 0) - dt);
+    for (const name of ['strike', 'echo', 'skim', 'bomb', 'bind', 'loop', 'wave', 'cancel', 'graze', 'hit']) {
+      if (!FX.includes(name)) continue;
+      fireT[name] = (fireT[name] || 0) - dt;
+      if (fireT[name] <= 0) { fireT[name] = name === 'loop' || name === 'bomb' ? 2.4 : name === 'wave' ? 1.6 : name === 'strike' ? (s.beat.on ? s.beat.len * 2 : 1) : 1.2; fire(name); }
+    }
+    // age / move the fabricated things
+    for (let i = s.friendly.length - 1; i >= 0; i--) { const f = s.friendly[i]; f.ttl -= dt; f.age += dt; if (b) { const dx = b.pos.x - f.p.x, dy = b.pos.y - f.p.y, dz = b.pos.z - f.p.z, l = Math.hypot(dx, dy, dz) || 1; f.vel.x += dx / l * 40 * dt; f.vel.y += dy / l * 40 * dt; f.vel.z += dz / l * 40 * dt; } f.p.x += f.vel.x * dt; f.p.y += f.vel.y * dt; f.p.z += f.vel.z * dt; if (f.ttl <= 0) s.friendly.splice(i, 1); }
+    for (let i = s.enemy.length - 1; i >= 0; i--) { const e = s.enemy[i]; if (e.ttl < 1) { e.ttl -= dt; if (e.ttl <= 0) s.enemy.splice(i, 1); } }
+    for (let i = s.loops.length - 1; i >= 0; i--) if (s.clock - s.loops[i].t > 1.3) s.loops.splice(i, 1);
+    for (let i = s.rings.length - 1; i >= 0; i--) { const r = s.rings[i]; r.r += 45 * dt; if (r.r > r.max) s.rings.splice(i, 1); }
+    if (FX.includes('skim')) { s.p.vel.x *= Math.exp(-3 * dt); }
+  }
+
+  // ---- camera: photo orbit around a target
+  const DIST = { near: 2, mid: 20, far: 120, grid: 11.6 };
+  let photo = null;
+  function view(d = 'mid', kind = null, yaw = 0, pitch = -0.08) {
+    const sp = kind && SPOT[kind];
+    const dist = DIST[d] || Number(d) || 20;
+    const tx = sp ? sp.x : GX, tz = sp ? sp.z : GZ + (N ? 12 : 0), ty = sp ? sp.y : GY + (GRID ? 5.0 : 2);
+    s.p.pos = { x: tx, y: ty, z: tz - (FX.length ? 16 : 0) };
+    photo = { yaw, pitch, dist: FX.length ? dist + 16 : dist, fov: d === 'far' ? 0.5 : undefined };
+    if (FX.length) s.p.pos = { x: GX, y: GY + 2, z: GZ - 6 };
+    return { d, kind, dist };
+  }
+  view(qs.get('d') || (GRID ? 'grid' : 'mid'), one, Number(qs.get('yaw') || 0), Number(qs.get('pitch') || -0.08));
+  const ui = document.getElementById('ui');
+  if (qs.get('ui') === '1') {
+    ui.hidden = false;
+    const b = document.getElementById('bpm'), bv = document.getElementById('bpmv'), h = document.getElementById('hour'), hv = document.getElementById('hourv');
+    b.value = bpm; bv.textContent = bpm; h.value = s.time; hv.textContent = s.time;
+    b.oninput = () => { api.beat(Number(b.value)); bv.textContent = b.value; };
+    h.oninput = () => { s.time = Number(h.value); hv.textContent = h.value; };
+  }
+
+  let frames = 0, last = performance.now();
+  function tick(now) {
+    const dt = Math.min(0.1, (now - last) / 1000); last = now;
+    s.clock += dt;
+    stepBeat(dt);
+    // turntables
+    const T = s.clock;
+    for (const u of turn) {
+      const a = u.ph + T * (u.sp || 0.5), e = u.e;
+      const nx = u.cx + Math.cos(a) * u.rad, nz = u.cz + Math.sin(a) * u.rad, ny = u.cy + (u.rad ? Math.sin(T * 0.7 + u.ph) * 0.4 : 0);
+      e.vel.x = (nx - e.p.x) / Math.max(dt, 1e-3); e.vel.y = (ny - e.p.y) / Math.max(dt, 1e-3); e.vel.z = (nz - e.p.z) / Math.max(dt, 1e-3);
+      if (!u.rad) { e.vel.x = Math.cos(T * 0.5 + u.ph) * 2.5; e.vel.z = Math.sin(T * 0.5 + u.ph) * 2.5; e.vel.y = 0; }
+      e.p.x = nx; e.p.y = ny; e.p.z = nz; e.age = 1 + T;
+    }
+    sustain(dt);
+    const events = s.events.slice(); s.events.length = 0;
+    V.draw(s, { dt, alpha: 0, focus: false, menu: false, photo, hud: false, events });
+    frames++;
+    if (frames === 1) api.isReady = true;
+    if (qs.get('info') === '1' && frames % 15 === 0) { const st = V.stats(), f = WB.fx.stats(); info.textContent = `${st.tier} ${st.w}×${st.h}  ${st.fps.toFixed(0)} fps  draws ${st.draws}  tris ${st.tris}\nfx ${f.draws} draws ${f.tris} tris ${f.cpuMs} ms  bullets ${f.bullets} (L${f.lanterns} G${f.gems} S${f.sheets})  day ${f.day}`; }
+    requestAnimationFrame(tick);
+  }
+  const api = window.__wb = {
+    isReady: false, view, fire, sim: () => s, idle: () => V.idle(), quality: (q) => V.setQuality(q), log: () => V.log(),
+    stats: () => Object.assign({ view: V.stats() }, WB.fx.stats()),
+    time: (t) => { s.time = t; return t; },
+    beat: (n) => { bpm = n; chart = n > 0 ? WB.chart.metronome(n, 90, { id: 'fx-gallery' }) : null; Object.assign(s.beat, { on: n > 0, chart, t: 0, bpm: n, len: n ? 60 / n : 0.5 }); return n; },
+    field: (n) => { makeField(n); return s.enemy.length; },
+    _draw: () => V.draw(s, { dt: 1 / 60, alpha: 0, focus: false, menu: false, photo, hud: false, events: [] }),
+    bench: (n = 30) => WB.fx.bench(() => V.draw(s, { dt: 1 / 60, alpha: 0, focus: false, menu: false, photo, hud: false, events: [] }), n),
+  };
+  requestAnimationFrame(tick);
+});
+</script>
+</body>
+</html>

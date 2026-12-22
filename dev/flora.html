@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Windbell · flora gallery</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #0b1026; overflow: hidden; }
+  canvas { display: block; width: 100vw; height: 100vh; }
+  #info { position: fixed; left: 8px; top: 6px; font: 12px/1.4 ui-monospace, monospace; color: #c9cfee; pointer-events: none; white-space: pre; text-shadow: 0 1px 2px #000; }
+</style>
+</head>
+<body>
+<canvas id="view"></canvas>
+<div id="info"></div>
+<!-- Dev-only species gallery (owner: flora). Every plant kind on a neutral ground high above the archipelago,
+     under the real sky. URL: ?q=low|med|high · ?habits=<kind>[,<kind>…] (the individuals of each kind side by side, a row per kind; &n= how many, &gap= m, with d=near) ·
+     ?d=near|mid|far (camera distance) · ?kind=<kind> (look at one kind; ?rot0=1 no turning;
+     default: the whole row) · ?yaw=<rad> ?pitch=<rad> · ?t=<day 0..1> · ?info=1.
+     Script: __wb.view(d, kind, yaw, pitch) · __wb.rows([kinds], n, gap, yaw, pitch) (another set of rows, same page) · __wb.isReady · __wb.idle() · __wb.stats() · __wb.list (kinds + positions).
+     Harness: node tools/shot.mjs --page dev/flora.html --q "d=near&kind=cedar" --ready "window.__wb&&__wb.isReady&&__wb.idle()" -->
+<script src="../src/manifest.js" data-base="../" data-groups="pure,render"></script>
+<script>
+WB_MANIFEST.ready.then(() => {
+  'use strict';
+  const V = WB.view, S = WB.sim, MK = WB.meshkit, MA = WB.math;
+  const qs = new URLSearchParams(location.search);
+  const canvas = document.getElementById('view'), info = document.getElementById('info');
+  const ok = V.init(canvas, { quality: qs.get('q') || 'high' });
+  if (!ok) { info.textContent = 'WebGL2 unavailable'; window.__wb = { isReady: true, failed: true, idle: () => true }; return; }
+  for (const s of ['actors', 'verbs', 'fx']) if (V.module(s)) V.removeModule(s);
+  const GY = 420, GX = 0, GZ = 0;            // gallery floor, high above the home isles
+  // ---- layout: trees in a row (groves for the kinds that live in groves), small plants in front
+  const TREES = [['sakura', 1], ['cedar', 3], ['bamboo', 16], ['pine', 1], ['maple', 1], ['birch', 2], ['ginkgo', 1], ['willow', 1], ['wisteria', 1]];
+  const SMALL = ['bush', 'azalea', 'pampas', 'rice', 'fern', 'flower', 'reed', 'lotus', 'mushroom', 'rock', 'stump', 'log'];
+  const list = [], spots = {};
+  const rnd = MA.rng(4242);
+  const habits = qs.get('habits');   // ?habits=<kind>[,<kind>…]: the individuals of each kind side by side, one row per kind (&n=4: only so many)
+  const HK = habits ? habits.split(',').filter((k) => WB.flora.specs[k]) : [];
+  let wide = 0, deep = 0;
+  /** Rows of individuals: [{kind, …}] for the renderer, one row per kind; sets the size of the group for the camera. */
+  function rows(kinds, count = 8, gap = 0) {
+    const out = [], tree = kinds.some((k) => WB.flora.specs[k].cat === 'tree'), gx = gap || (tree ? 10 : 2.6), gz = gx * (tree ? 1.5 : 1.3); wide = deep = 0;
+    kinds.forEach((kind, row) => {
+      const sp = WB.flora.specs[kind], n = Math.min(sp.variants, count);
+      for (let k = 0; k < n; k++) { const v = Math.floor(k * sp.variants / n); out.push({ kind, x: GX + (k - (n - 1) / 2) * gx, y: GY + (kind.startsWith('wistv') || kind.startsWith('wistd') ? 3 : 0), z: GZ - row * gz, rot: qs.get('rot0') ? 0 : v * 1.3, s: 1, tint: (v * 0.37 + 0.1) % 1, h: WB.flora.hashFor(kind, v), v }); }
+      wide = Math.max(wide, n * gx); deep = Math.max(deep, row * gz);
+    });
+    spots[habits || 'rows'] = { x: GX, z: GZ - deep * 0.4, h: tree ? 11 : 1 };
+    return out;
+  }
+  if (HK.length) {
+    list.push(...rows(HK, Number(qs.get('n')) || 8, Number(qs.get('gap')) || 0));
+  } else
+  TREES.forEach(([kind, n], i) => {
+    const x = GX + (i - (TREES.length - 1) / 2) * 17, z = GZ + 8;
+    spots[kind] = { x, z, h: kind === 'cedar' || kind === 'bamboo' ? 20 : kind === 'ginkgo' || kind === 'birch' ? 14 : 8 };
+    for (let k = 0; k < n; k++) {
+      const a = k * 2.39996, r = n > 1 ? Math.sqrt(k / n) * (kind === 'bamboo' ? 3.4 : 4.2) : 0;
+      list.push({ kind, x: x + Math.cos(a) * r, y: GY, z: z + Math.sin(a) * r, rot: rnd() * 6.283, s: n > 1 ? 0.85 + 0.3 * rnd() : 1, tint: rnd() });
+    }
+  });
+  if (!habits) SMALL.forEach((kind, i) => {
+    const x = GX + (i - (SMALL.length - 1) / 2) * 5.5, z = GZ - 8;
+    spots[kind] = { x, z, h: kind === 'pampas' ? 2 : 0.8 };
+    const n = kind === 'rice' ? 4 : 3;
+    for (let k = 0; k < n; k++) list.push({ kind, x: kind === 'rice' ? x + (k % 2) * 1.5 : x + (k - 1) * 1.4, y: GY, z: kind === 'rice' ? z + Math.floor(k / 2) * 1.5 : z + (k % 2) * 0.9, rot: rnd() * 6.283, s: 1, tint: k / n });
+  });
+  WB.flora.showcase(list);
+  WB.flora._rt.noTrail = true;   // the camera orbits the traveller: keep plants under it upright
+  // ---- neutral ground disc (lit, shadowed, fogged through the shared material)
+  let ground = null;
+  const M = WB.mat.mat4(); WB.mat.identity(M); WB.mat.translate(M, M, GX, GY - 0.02, GZ);
+  const TINT = [1, 1, 1, 0];
+  V.addModule({
+    name: 'dev.ground', slot: 'dev.ground', order: 15,
+    init(g) { const d = MK.disc({ r: 700, seg: 64, rings: 8 }); ground = g.mesh(MK.colorize(d, () => WB.colour.lin([0.80, 0.110, 137]), { mode: 'set' })); },
+    shadow(pass) { const P = V.standard({ shadow: true }); P.use(); P.set('uModel', M); P.set('uTint', TINT); ground.draw(); },
+    opaque(pass) { const P = V.standard(); P.use(); P.set('uModel', M); P.set('uTint', TINT); ground.draw(); },
+    dispose() { if (ground) ground.dispose(); },
+  });
+  // ---- camera: photo orbit around a target
+  const state = S.create('normal');
+  if (qs.get('t')) state.time = Number(qs.get('t'));
+  const DIST = { near: 1, mid: 60, far: 500 };
+  let photo = null;
+  function view(d = 'mid', kind = null, yaw = 0, pitch = -0.12) {
+    const sp = kind && spots[kind];
+    const near = wide ? wide * 0.72 + deep * 0.5 : sp ? (sp.h > 10 ? 30 : sp.h > 3 ? 19 : 4.5) : 90;
+    const dist = Number(qs.get('dist')) || (d === 'near' ? near : (DIST[d] || 130));   // round 6a: ?dist=<m> overrides
+    const tx = sp ? sp.x : GX, tz = sp ? sp.z : GZ, ty = GY + (sp ? sp.h * 0.45 : 6);
+    state.p.pos = { x: tx, y: ty, z: tz }; state.p.vel = { x: 0, y: 0, z: 0 };
+    photo = { yaw, pitch, dist, fov: d === 'far' ? 0.42 : undefined };
+    return { d, kind, dist };
+  }
+  view(qs.get('d') || 'mid', qs.get('kind'), Number(qs.get('yaw') || 0), Number(qs.get('pitch') || -0.12));
+  let frames = 0, last = performance.now();
+  function tick(now) {
+    const dt = Math.min(0.1, (now - last) / 1000); last = now;
+    state.clock += dt;
+    V.draw(state, { dt, alpha: 0, focus: false, menu: false, photo, hud: false });
+    frames++;
+    if (frames === 1) api.isReady = true;
+    if (qs.get('info') === '1' && frames % 15 === 0) { const st = V.stats(), f = WB.flora.stats(); info.textContent = `${st.tier} ${st.w}×${st.h}  ${st.fps.toFixed(0)} fps  draws ${st.draws}  tris ${st.tris}  flora ${f.draws}+${f.sdraws} draws ${f.tris}+${f.stris} tris`; }
+    requestAnimationFrame(tick);
+  }
+  const api = window.__wb = { isReady: false, rows: (kinds, n, gap, yaw = 0, pitch = -0.14) => { WB.flora.showcase(rows(kinds, n, gap)); view('near', habits || 'rows', yaw, pitch); return 1; }, view, list, spots, sim: () => state, stats: () => V.stats(), idle: () => V.idle(), quality: (q) => V.setQuality(q), log: () => V.log() };
+  requestAnimationFrame(tick);
+});
+</script>
+</body>
+</html>

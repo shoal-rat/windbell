@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Windbell · music</title>
+<style>
+  html, body { margin: 0; background: #0d1230; color: #dfe4fb; font: 13px/1.45 ui-sans-serif, -apple-system, "PingFang SC", sans-serif; }
+  main { max-width: 1180px; margin: 0 auto; padding: 18px 22px 30px; }
+  h1 { font-size: 18px; font-weight: 600; margin: 0 0 2px; letter-spacing: .04em; }
+  .sub { color: #9aa3cf; margin-bottom: 14px; }
+  table { width: 100%; border-collapse: collapse; margin-bottom: 14px; }
+  td, th { padding: 5px 8px; text-align: left; border-bottom: 1px solid #262d5c; white-space: nowrap; }
+  th { color: #8f98c8; font-weight: 500; font-size: 12px; }
+  tr.on td { background: #1b2350; }
+  button { background: #28316b; color: #e8ecff; border: 1px solid #3c4790; border-radius: 4px; padding: 3px 10px; cursor: pointer; font: inherit; }
+  button:hover { background: #343f86; }
+  .stems { display: flex; gap: 14px; align-items: center; margin: 4px 0 10px; flex-wrap: wrap; }
+  .stems label { display: flex; gap: 5px; align-items: center; cursor: pointer; }
+  .dot { width: 9px; height: 9px; border-radius: 50%; display: inline-block; }
+  #state { font-family: ui-monospace, monospace; color: #c8cff5; margin: 6px 0; min-height: 1.4em; }
+  canvas { width: 100%; height: 260px; display: block; background: #0a0e26; border: 1px solid #262d5c; border-radius: 6px; cursor: pointer; }
+  .hint { color: #7d86b8; font-size: 12px; margin-top: 6px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>风铃结界 · 曲库（开发页）</h1>
+  <div class="sub">自带曲全部由 WB.synth 实时合成。本页不会自动发声：点“播放”才开始。</div>
+  <table><thead><tr><th>曲</th><th>id</th><th>类</th><th>BPM</th><th>时长</th><th>循环</th><th></th></tr></thead><tbody id="list"></tbody></table>
+  <div class="stems" id="stems"></div>
+  <div id="state">—</div>
+  <canvas id="view" width="2240" height="520"></canvas>
+  <div class="hint">节拍带：细线 = 拍，粗线 = 小节；色带 = 段落（静 / 渐强 / 高潮 / 间奏）；三行圆点 = 谱面事件（低 / 中 / 高）。播放中点击画面跳到那一小节。</div>
+</main>
+<script src="../src/manifest.js" data-base="../" data-groups="pure"></script>
+<script>
+WB_MANIFEST.ready.then(() => {
+  'use strict';
+  const M = WB.music, STEMS = WB.synth.STEMS;
+  const STEM_ZH = { base: '底', drums: '鼓', lead: '主旋', bells: '铃', shine: '和鸣层' };
+  const STEM_COL = ['#7f8fd8', '#d89a6a', '#7fd3c4', '#f0d78c', '#e6a6e0'];
+  const KIND_COL = { calm: '#26408a', build: '#2f6a8a', peak: '#8a3d6a', break: '#3c3c58' };
+  const KIND_ZH = { calm: '静', build: '渐强', peak: '高潮', break: '间奏' };
+  const NAMES = ['C', 'C♯', 'D', 'E♭', 'E', 'F', 'F♯', 'G', 'A♭', 'A', 'B♭', 'B'];
+  const list = document.getElementById('list'), stemsEl = document.getElementById('stems'), stateEl = document.getElementById('state');
+  const cv = document.getElementById('view'), g = cv.getContext('2d');
+  const mmss = (s) => Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0');
+  const on = STEMS.map(() => true);
+  let ctx = null, gains = [], cur = null; // cur = {id, chart, st, t0 (ctx time of song 0), next (ctx time of next chunk), frames, sources}
+  let selected = M.list()[0].id;
+
+  for (const p of M.list()) {
+    const tr = document.createElement('tr'); tr.dataset.id = p.id;
+    tr.innerHTML = `<td>${p.title}</td><td>${p.id}</td><td>${p.kind}</td><td>${p.bpms.join(' → ')}</td><td>${mmss(p.dur)}</td><td>${p.loop ? '是' : ''}</td><td></td>`;
+    const b1 = document.createElement('button'); b1.textContent = '播放'; b1.onclick = () => play(p.id);
+    const b2 = document.createElement('button'); b2.textContent = '停止'; b2.style.marginLeft = '6px'; b2.onclick = stop;
+    tr.lastChild.append(b1, b2); tr.onclick = (e) => { if (e.target.tagName !== 'BUTTON') { selected = p.id; mark(); } };
+    list.appendChild(tr);
+  }
+  STEMS.forEach((s, k) => {
+    const l = document.createElement('label');
+    l.innerHTML = `<input type="checkbox" checked> <span class="dot" style="background:${STEM_COL[k]}"></span>${s} · ${STEM_ZH[s]}`;
+    l.firstChild.onchange = (e) => { on[k] = e.target.checked; if (gains[k]) gains[k].gain.setTargetAtTime(on[k] ? 1 : 0, ctx.currentTime, 0.02); };
+    stemsEl.appendChild(l);
+  });
+  function mark() { for (const tr of list.children) tr.classList.toggle('on', tr.dataset.id === (cur ? cur.id : selected)); }
+  mark();
+
+  const CH = 8192;
+  function play(id) {
+    if (!ctx) { ctx = new AudioContext(); gains = STEMS.map((_, k) => { const n = ctx.createGain(); n.gain.value = on[k] ? 1 : 0; n.connect(ctx.destination); return n; }); }
+    ctx.resume();
+    stop();
+    const sr = ctx.sampleRate, st = M.open(id, sr);
+    const L = STEMS.map(() => new Float32Array(CH)), R = STEMS.map(() => new Float32Array(CH));
+    cur = { id, chart: M.chart(id), st, sr, L, R, t0: ctx.currentTime + 0.15, next: ctx.currentTime + 0.15, sources: [] };
+    selected = id; mark(); pump();
+  }
+  function stop() {
+    if (!cur) return;
+    for (const s of cur.sources) try { s.stop(); } catch (e) { /* already ended */ }
+    cur = null; mark();
+  }
+  function seekTo(t) {
+    if (!cur) return;
+    const id = cur.id; play(id);
+    const f = M.barFrame(id, t, cur.sr); cur.st.seek(f); cur.t0 -= f / cur.sr;
+  }
+  function pump() {
+    if (!cur) return;
+    while (cur.next < ctx.currentTime + 0.5) {
+      const n = cur.st.render(cur.L, cur.R, CH);
+      if (n <= 0) { const c = cur; setTimeout(() => { if (cur === c) { cur = null; mark(); } }, 600); return; }
+      for (let k = 0; k < STEMS.length; k++) {
+        const buf = ctx.createBuffer(2, n, cur.sr); buf.copyToChannel(cur.L[k].subarray(0, n), 0); buf.copyToChannel(cur.R[k].subarray(0, n), 1);
+        const src = ctx.createBufferSource(); src.buffer = buf; src.connect(gains[k]); src.start(cur.next);
+        cur.sources.push(src); src.onended = () => { if (cur) { const i = cur.sources.indexOf(src); if (i >= 0) cur.sources.splice(i, 1); } };
+      }
+      cur.next += n / cur.sr;
+    }
+  }
+  setInterval(pump, 60);
+
+  // ---- the scrolling beat display
+  const at = {};
+  cv.onclick = (e) => { if (!cur) return; const r = cv.getBoundingClientRect(), x = (e.clientX - r.left) / r.width; seekTo(Math.max(0, songTime() + (x - 0.3) * SPAN)); };
+  const SPAN = 12; // seconds across the canvas
+  function songTime() {
+    if (!cur) return 0;
+    let t = ctx.currentTime - cur.t0; const c = cur.chart;
+    if (cur.st.loop && t >= c.dur) t %= c.dur;
+    return Math.max(0, t);
+  }
+  function draw() {
+    requestAnimationFrame(draw);
+    const W = cv.width, H = cv.height, c = cur ? cur.chart : M.chart(selected), t = songTime(), x0 = t - SPAN * 0.3;
+    const X = (s) => (s - x0) / SPAN * W;
+    g.fillStyle = '#0a0e26'; g.fillRect(0, 0, W, H);
+    for (const s of c.sections) { if (X(s.t1) < 0 || X(s.t0) > W) continue; g.fillStyle = KIND_COL[s.kind]; g.globalAlpha = 0.35 + 0.5 * s.level; g.fillRect(X(s.t0), 0, X(s.t1) - X(s.t0), 46); g.globalAlpha = 1; g.fillStyle = '#e8ecff'; g.font = '22px sans-serif'; g.fillText(KIND_ZH[s.kind] + ' ' + s.level.toFixed(2), Math.max(6, X(s.t0) + 8), 31); }
+    for (const sg of c.songs) if (sg.t0 > 0 && X(sg.t0) >= 0 && X(sg.t0) <= W) { g.fillStyle = '#ffd88a'; g.fillRect(X(sg.t0) - 2, 0, 4, H); }
+    for (let i = 0; i < c.beats.length; i++) {
+      const x = X(c.beats[i]); if (x < -2 || x > W + 2) continue;
+      const down = (i - c.bar0) % c.meter === 0;
+      g.fillStyle = down ? '#8c97da' : '#38407a'; g.fillRect(x - (down ? 1.5 : 0.5), 52, down ? 3 : 1, H - 52);
+      g.fillStyle = '#5c6bc0'; const e = c.energy[i]; g.fillRect(x, H - 6 - e * 60, (c.beats[Math.min(i + 1, c.beats.length - 1)] - c.beats[i]) / SPAN * W - 2, e * 60);
+    }
+    const rows = [H - 100, 190, 110], cols = ['#ff9f6b', '#8fe0c8', '#f3e08a'];
+    for (let i = WB.chart.firstEvent(c, x0); i < c.events.length && c.events[i].t < x0 + SPAN; i++) {
+      const e = c.events[i], x = X(e.t), lit = cur && e.t <= t && t - e.t < 0.12;
+      g.fillStyle = cols[e.band]; g.globalAlpha = lit ? 1 : 0.35 + 0.6 * e.s; g.beginPath(); g.arc(x, rows[e.band], (lit ? 9 : 4) + 6 * e.s, 0, 6.283); g.fill(); g.globalAlpha = 1;
+    }
+    g.fillStyle = '#ffffff'; g.fillRect(X(t) - 1.5, 46, 3, H - 46);
+    // state line
+    if (cur) {
+      const a = WB.chart.at(c, t, at), s = c.sections[WB.chart.sectionAt(c, t)], ch = c.chords ? c.chords.filter((h) => h.t <= t).pop() : null;
+      stateEl.textContent = `${M.get(cur.id).title}  ${mmss(t)} / ${mmss(c.dur)} · 曲 ${WB.chart.songAt(c, t) + 1} · 小节 ${a.bar + 1}:${a.inBar + 1} · ${KIND_ZH[s.kind]} ${s.level.toFixed(2)} · 和弦 ${ch ? NAMES[ch.root] + (ch.minor ? 'm' : '') : '—'} · ${Math.round(60 / a.len)} BPM`;
+    } else stateEl.textContent = `${M.get(selected).title} · 调 ${NAMES[c.key.tonic]}${c.key.minor ? ' 小调' : ' 大调'} · ${c.beats.length} 拍 · ${c.events.length} 个事件 · 未播放`;
+  }
+  draw();
+  window.__wb = { isReady: true, idle: () => true, play, stop, seekTo, state: () => (cur ? { id: cur.id, t: songTime() } : null) };
+});
+</script>
+</body>
+</html>

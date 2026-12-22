@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#8fcbe6">
+<title>Windbell</title>
+<meta name="description" content="风铃结界：一本能飞进去的立体书，也是一款用翅膀打拍子的音游。A paper world to fly through, and a rhythm game played on the wing.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%238fcbe6'/%3E%3Cpath d='M32 9v7' stroke='%23d8412c' stroke-width='3'/%3E%3Cpath d='M17 41c0-15 5-25 15-25s15 10 15 25z' fill='%23fdf7e8'/%3E%3Cpath d='M32 16c10 0 15 10 15 25H32z' fill='%23f0d9a8'/%3E%3Cpath d='M14 41h36l-3 4H17z' fill='%2327305f'/%3E%3Cpath d='M32 45v4' stroke='%2327305f' stroke-width='2'/%3E%3Cpath d='M28 49h8v10l-4-3-4 3z' fill='%23d8412c'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="boot" aria-hidden="true"><svg viewBox="0 0 200 330"><path d="M100-1400V44" stroke="#d8412c" stroke-width="3" fill="none"/><path d="M100 132V196" stroke="#d8412c" stroke-width="3" fill="none"/><path d="M80 194l39-3 3 107-19-12-21 13z" fill="#fff"/><path d="M85 199l29-2 2 90-14-8-15 9z" fill="#d8412c"/><path d="M84 40c0-10 32-10 32 0 32 8 43 44 47 82 2 13-8 17-15 17H52c-7 0-17-4-15-17 4-38 15-74 47-82z" fill="#fff"/><path d="M89 47c0-6 22-6 22 0 28 8 38 40 42 74 1 9-4 10-9 10H56c-5 0-10-1-9-10 4-34 14-66 42-74z" fill="#23897f"/><path d="M52 92c9-10 18 8 27 0s18 8 27-1 18 8 27 0 11 0 14 1l3 17c-8 6-14-5-22 2s-18-7-27 1-18-7-27 1-15-5-25-2z" fill="#8fd3cb"/><path d="M47 121c0 7 4 10 9 10h88c5 0 10-3 9-10z" fill="#f0a83a"/><circle cx="100" cy="137" r="9" fill="#fff"/><circle cx="100" cy="137" r="5.5" fill="#d8412c"/></svg></div>
+<main id="stage">
+<canvas id="view" data-t-aria="ui.view.aria"></canvas>
+<canvas id="flat" hidden></canvas>
+<div class="vignette"></div>
+<div class="edgeglow" aria-hidden="true"></div>
+<header id="top">
+ <div class="actions"><button id="mapbtn" class="tbtn" data-t="touch.map" data-t-aria="ui.map" hidden></button><button id="journalbtn" class="tbtn" data-t="touch.journal" data-t-aria="menu.journal" hidden></button><button id="photobtn" class="tbtn" data-t="touch.photo" data-t-aria="photo.title" hidden></button><button id="pause" class="tbtn" data-t="touch.pause" data-t-aria="ui.pause" disabled></button></div>
+</header>
+<section id="hud" hidden data-t-aria="hud.aria">
+ <canvas id="compass" width="520" height="64" aria-hidden="true"></canvas>
+ <div id="vitals"><div id="hp" class="bellstring" role="img"></div><div id="charge" class="charges" role="img"></div></div>
+ <svg id="windarc" viewBox="0 0 220 60" aria-hidden="true"><path class="arc-bg" d="M14 52 A 100 100 0 0 1 206 52"/><path id="windbar" class="arc-fill" d="M14 52 A 100 100 0 0 1 206 52" pathLength="100"/></svg>
+ <div id="gauges" class="num" aria-hidden="true"><span><b id="alt">0</b><i data-t="hud.alt.u"></i></span><span><b id="speed">0</b><i data-t="hud.speed.u"></i></span></div>
+ <div id="moonwin"><canvas id="map" width="150" height="150" data-t-aria="map.aria"></canvas><div id="bellcounter" class="num"></div></div>
+ <div id="bossbar" hidden><div class="mv-seals"><span class="grades"></span></div><svg class="mv-arc track" viewBox="0 0 240 40" role="progressbar" data-t-aria="hud.boss.aria" aria-valuemin="0" aria-valuemax="100"><path class="arc-bg" d="M8 34 Q120 -6 232 34"/><path id="bosshealth" class="arc-fill" d="M8 34 Q120 -6 232 34" pathLength="100"/></svg><div class="bossname"><span id="bossname"></span><span id="spell"></span><span id="spellcount"></span></div></div>
+ <div id="labels"></div>
+ <svg id="bossarrow" hidden viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12 L21 4 L16 12 L21 20 Z"/></svg>
+ <div id="regioncard" aria-live="polite"></div>
+ <div id="notice" aria-live="polite"></div>
+ <div id="teach" aria-live="polite" hidden></div>
+ <div id="hints" hidden></div>
+</section>
+<div id="photorow" hidden></div>
+<div id="touch" hidden data-t-aria="touch.aria">
+ <div id="stick" data-t-aria="touch.stick"><span class="ring"></span><span class="knob"></span></div>
+ <div class="combat"><button data-hold="up" data-t="touch.up"></button><button data-hold="down" data-t="touch.down"></button><button data-hold="shoot" data-t="touch.shoot"></button><button data-hold="focus" data-t="touch.focus"></button><button data-tap="dash" data-t="touch.dash"></button><button data-tap="bomb" data-t="touch.bomb"></button></div>
+</div>
+<section id="bigmap" hidden>
+ <canvas id="bigmapc"></canvas>
+ <div class="bigmap-head"><h3 data-t="map.title"></h3><p data-t="map.legend"></p><button id="mapclose" data-t="map.close"></button></div>
+</section>
+<div id="nogl" hidden><b data-t="nogl.title"></b><span data-t="nogl.body"></span><a href="legacy/v0/index.html" data-t="nogl.link"></a></div>
+<section id="overlay" class="overlay">
+ <div class="card leaf" id="menu">
+  <div class="leaf-title"><h1 data-t="ui.brand"></h1><span class="leaf-seal"></span></div>
+  <svg class="leaf-bell" viewBox="0 0 200 330" aria-hidden="true">
+   <g class="lb-far"><path d="M217 104L178.9 115.3L195.9 134.6L170.2 136.2L189.2 171.2L154.2 152.2L152.6 177.9L133.3 160.9L122 199L110.7 160.9L91.4 177.9L89.8 152.2L54.8 171.2L73.8 136.2L48.1 134.6L65.1 115.3L27 104L65.1 92.7L48.1 73.4L73.8 71.8L54.8 36.8L89.8 55.8L91.4 30.1L110.7 47.1L122 9L133.3 47.1L152.6 30.1L154.2 55.8L189.2 36.8L170.2 71.8L195.9 73.4L178.9 92.7z" fill="#fff" stroke="#fff" stroke-width="7" stroke-linejoin="round"/><path d="M152 104L176.9 92.9L217 104zM143.2 125.2L168.7 134.9L189.2 171.2zM122 134L133.1 158.9L122 199zM100.8 125.2L91.1 150.7L54.8 171.2zM92 104L67.1 115.1L27 104zM100.8 82.8L75.3 73.1L54.8 36.8zM122 74L110.9 49.1L122 9zM143.2 82.8L152.9 57.3L189.2 36.8zM149.7 115.5L175 114.3L195.9 134.6zM133.5 131.7L152.2 148.8L152.6 177.9zM110.5 131.7L111.7 157L91.4 177.9zM94.3 115.5L77.2 134.2L48.1 134.6zM94.3 92.5L69 93.7L48.1 73.4zM110.5 76.3L91.8 59.2L91.4 30.1zM133.5 76.3L132.3 51L152.6 30.1zM149.7 92.5L166.8 73.8L195.9 73.4z" fill="#f8b95a"/><path d="M152 104L176.9 115.1L217 104zM143.2 125.2L152.9 150.7L189.2 171.2zM122 134L110.9 158.9L122 199zM100.8 125.2L75.3 134.9L54.8 171.2zM92 104L67.1 92.9L27 104zM100.8 82.8L91.1 57.3L54.8 36.8zM122 74L133.1 49.1L122 9zM143.2 82.8L168.7 73.1L189.2 36.8zM149.7 115.5L166.8 134.2L195.9 134.6zM133.5 131.7L132.3 157L152.6 177.9zM110.5 131.7L91.8 148.8L91.4 177.9zM94.3 115.5L69 114.3L48.1 134.6zM94.3 92.5L77.2 73.8L48.1 73.4zM110.5 76.3L111.7 51L91.4 30.1zM133.5 76.3L152.2 59.2L152.6 30.1zM149.7 92.5L175 93.7L195.9 73.4z" fill="#ee8f45"/><path d="M122 104L176.5 106.7L181.3 112.9zM122 104L175 117.3L178.5 124.3zM122 104L171.3 127.4L173.4 134.9zM122 104L165.8 136.6L166.4 144.3zM122 104L158.6 144.5L157.7 152.2zM122 104L150 150.9L147.6 158.3zM122 104L140.3 155.4L136.5 162.2zM122 104L130 158L124.9 163.9zM122 104L119.3 158.5L113.1 163.3zM122 104L108.7 157L101.7 160.5zM122 104L98.6 153.3L91.1 155.4zM122 104L89.4 147.8L81.7 148.4zM122 104L81.5 140.6L73.8 139.7zM122 104L75.1 132L67.7 129.6zM122 104L70.6 122.3L63.8 118.5zM122 104L68 112L62.1 106.9zM122 104L67.5 101.3L62.7 95.1zM122 104L69 90.7L65.5 83.7zM122 104L72.7 80.6L70.6 73.1zM122 104L78.2 71.4L77.6 63.7zM122 104L85.4 63.5L86.3 55.8zM122 104L94 57.1L96.4 49.7zM122 104L103.7 52.6L107.5 45.8zM122 104L114 50L119.1 44.1zM122 104L124.7 49.5L130.9 44.7zM122 104L135.3 51L142.3 47.5zM122 104L145.4 54.7L152.9 52.6zM122 104L154.6 60.2L162.3 59.6zM122 104L162.5 67.4L170.2 68.3zM122 104L168.9 76L176.3 78.4zM122 104L173.4 85.7L180.2 89.5zM122 104L176 96L181.9 101.1z" fill="#ffdf9c"/><path d="M122 104L181.3 112.9L175 117.3zM122 104L178.5 124.3L171.3 127.4zM122 104L173.4 134.9L165.8 136.6zM122 104L166.4 144.3L158.6 144.5zM122 104L157.7 152.2L150 150.9zM122 104L147.6 158.3L140.3 155.4zM122 104L136.5 162.2L130 158zM122 104L124.9 163.9L119.3 158.5zM122 104L113.1 163.3L108.7 157zM122 104L101.7 160.5L98.6 153.3zM122 104L91.1 155.4L89.4 147.8zM122 104L81.7 148.4L81.5 140.6zM122 104L73.8 139.7L75.1 132zM122 104L67.7 129.6L70.6 122.3zM122 104L63.8 118.5L68 112zM122 104L62.1 106.9L67.5 101.3zM122 104L62.7 95.1L69 90.7zM122 104L65.5 83.7L72.7 80.6zM122 104L70.6 73.1L78.2 71.4zM122 104L77.6 63.7L85.4 63.5zM122 104L86.3 55.8L94 57.1zM122 104L96.4 49.7L103.7 52.6zM122 104L107.5 45.8L114 50zM122 104L119.1 44.1L124.7 49.5zM122 104L130.9 44.7L135.3 51zM122 104L142.3 47.5L145.4 54.7zM122 104L152.9 52.6L154.6 60.2zM122 104L162.3 59.6L162.5 67.4zM122 104L170.2 68.3L168.9 76zM122 104L176.3 78.4L173.4 85.7zM122 104L180.2 89.5L176 96zM122 104L181.9 101.1L176.5 106.7z" fill="#f6bd62"/><path d="M122 104L159.5 108.5L162.4 115.5zM122 104L156.3 119.9L156.9 127.4zM122 104L149.7 129.7L147.9 137zM122 104L140.4 137L136.5 143.4zM122 104L129.3 141.1L123.6 146zM122 104L117.5 141.5L110.5 144.4zM122 104L106.1 138.3L98.6 138.9zM122 104L96.3 131.7L89 129.9zM122 104L89 122.4L82.6 118.5zM122 104L84.9 111.3L80 105.6zM122 104L84.5 99.5L81.6 92.5zM122 104L87.7 88.1L87.1 80.6zM122 104L94.3 78.3L96.1 71zM122 104L103.6 71L107.5 64.6zM122 104L114.7 66.9L120.4 62zM122 104L126.5 66.5L133.5 63.6zM122 104L137.9 69.7L145.4 69.1zM122 104L147.7 76.3L155 78.1zM122 104L155 85.6L161.4 89.5zM122 104L159.1 96.7L164 102.4z" fill="#fff6dc"/><path d="M122 104L162.4 115.5L156.3 119.9zM122 104L156.9 127.4L149.7 129.7zM122 104L147.9 137L140.4 137zM122 104L136.5 143.4L129.3 141.1zM122 104L123.6 146L117.5 141.5zM122 104L110.5 144.4L106.1 138.3zM122 104L98.6 138.9L96.3 131.7zM122 104L89 129.9L89 122.4zM122 104L82.6 118.5L84.9 111.3zM122 104L80 105.6L84.5 99.5zM122 104L81.6 92.5L87.7 88.1zM122 104L87.1 80.6L94.3 78.3zM122 104L96.1 71L103.6 71zM122 104L107.5 64.6L114.7 66.9zM122 104L120.4 62L126.5 66.5zM122 104L133.5 63.6L137.9 69.7zM122 104L145.4 69.1L147.7 76.3zM122 104L155 78.1L155 85.6zM122 104L161.4 89.5L159.1 96.7zM122 104L164 102.4L159.5 108.5z" fill="#fbdc98"/><path d="M122 104Q131.2 111.7 141.6 108L133.1 120.7Q123 116 122 104z" fill="#f9d689"/><path d="M122 104Q123 116 133.1 120.7L118 123.6Q114.3 113.2 122 104z" fill="#fdeab8"/><path d="M122 104Q114.3 113.2 118 123.6L105.3 115.1Q110 105 122 104z" fill="#f9d689"/><path d="M122 104Q110 105 105.3 115.1L102.4 100Q112.8 96.3 122 104z" fill="#fdeab8"/><path d="M122 104Q112.8 96.3 102.4 100L110.9 87.3Q121 92 122 104z" fill="#f9d689"/><path d="M122 104Q121 92 110.9 87.3L126 84.4Q129.7 94.8 122 104z" fill="#fdeab8"/><path d="M122 104Q129.7 94.8 126 84.4L138.7 92.9Q134 103 122 104z" fill="#f9d689"/><path d="M122 104Q134 103 138.7 92.9L141.6 108Q131.2 111.7 122 104z" fill="#fdeab8"/></g>
+   <g class="lb-cloud a"><path d="M-6 196c-4-22 22-30 32-16 4-26 44-28 50-4 16-10 36 2 30 20z" fill="#fff"/><path d="M2 191c0-14 16-18 24-6 4-24 38-24 42 0 12-6 26 0 25 6z" fill="#a9d8e4"/></g>
+   <g class="lb-swing"><path d="M100-40V44" stroke="#d8412c" stroke-width="3" fill="none"/>
+    <g class="lb-strip"><path d="M100 132V196" stroke="#d8412c" stroke-width="3" fill="none"/><path d="M80 194l39-3 3 107-19-12-21 13z" fill="#fff"/><path d="M85 199l29-2 2 90-14-8-15 9z" fill="#d8412c"/><path d="M92 210h15M91 222h17M92 234h15M91 246h17" stroke="#f7b9a4" stroke-width="3.5" stroke-linecap="round"/></g>
+    <path d="M84 40c0-10 32-10 32 0 32 8 43 44 47 82 2 13-8 17-15 17H52c-7 0-17-4-15-17 4-38 15-74 47-82z" fill="#fff"/><path d="M89 47c0-6 22-6 22 0 28 8 38 40 42 74 1 9-4 10-9 10H56c-5 0-10-1-9-10 4-34 14-66 42-74z" fill="#23897f"/>
+    <path d="M52 92c9-10 18 8 27 0s18 8 27-1 18 8 27 0 11 0 14 1l3 17c-8 6-14-5-22 2s-18-7-27 1-18-7-27 1-15-5-25-2z" fill="#8fd3cb"/><path d="M47 121c0 7 4 10 9 10h88c5 0 10-3 9-10z" fill="#f0a83a"/>
+    <path d="M66 74c3-9 8-15 15-19" stroke="#d8f0ec" stroke-width="6" stroke-linecap="round" fill="none"/><circle cx="100" cy="137" r="9" fill="#fff"/><circle cx="100" cy="137" r="5.5" fill="#d8412c"/></g>
+   <g class="lb-cloud b"><path d="M92 232c-3-16 17-22 26-11 5-20 36-20 40-1 14-8 34 0 30 14z" fill="#fff"/><path d="M99 229c0-9 12-13 19-4 5-16 29-16 33 0 12-5 25-1 26 4z" fill="#f8bfae"/></g>
+  </svg>
+  <p class="leaf-lead" data-t="menu.lead"></p>
+  <div class="cord" aria-hidden="true"></div>
+  <nav class="slips menu-buttons">
+   <button id="start" class="slipbtn main"><em data-t="menu.start"></em></button>
+   <button id="continue" class="slipbtn" data-t="menu.continue" hidden></button>
+   <button id="easy" class="slipbtn wswitch" aria-pressed="false"><span class="sw-seal"></span><em data-t="menu.easy"></em></button>
+   <button id="selectbtn" class="slipbtn" data-t="menu.select"></button>
+   <button id="journal" class="slipbtn" data-t="menu.journal" hidden></button>
+   <button id="settingsbtn" class="slipbtn" data-t="menu.settings"></button>
+  </nav>
+  <p class="saved" id="savedline" hidden></p>
+  <p class="controls-note" data-t="menu.note"></p>
+ </div>
+ <div class="card scrollcard side result" id="result" hidden>
+  <h2 id="result-title"></h2><p id="result-body"></p>
+  <div class="menu-buttons col"><button id="resume" class="wbtn main" data-t="result.resume"></button><button id="retry" class="wbtn" data-t="result.retry"></button><button id="pselect" class="wbtn" data-t="menu.select"></button><button id="pjournal" class="wbtn" data-t="menu.journal" hidden></button><button id="pphoto" class="wbtn" data-t="photo.title"></button><button id="psettings" class="wbtn" data-t="menu.settings"></button><button id="back" class="wbtn" data-t="result.back"></button></div>
+ </div>
+ <div class="card scrollcard" id="settings" hidden>
+  <h2 data-t="settings.title"></h2>
+  <div class="tabs" role="tablist"><button role="tab" class="tab on" data-part="look" aria-selected="true" data-t="settings.part.look"></button><button role="tab" class="tab" data-part="sound" aria-selected="false" data-t="settings.part.sound"></button><button role="tab" class="tab" data-part="ctl" aria-selected="false" data-t="settings.part.ctl"></button></div>
+  <div class="setrows" data-part="look" role="tabpanel">
+   <label class="row"><span data-t="settings.quality"></span><select id="set-quality"><option value="low" data-t="settings.q.low"></option><option value="med" data-t="settings.q.med"></option><option value="high" data-t="settings.q.high"></option><option value="ultra" data-t="settings.q.ultra"></option></select></label>
+   <label class="row"><span data-t="settings.timeLock"></span><select id="set-time"><option value="" data-t="settings.time.auto"></option><option value="night" data-t="select.sky.night"></option><option value="day" data-t="select.sky.day"></option><option value="dawn" data-t="select.sky.dawn"></option><option value="dusk" data-t="select.sky.dusk"></option></select></label>
+   <label class="row"><span data-t="settings.near"></span><select id="set-near"><option value="" data-t="settings.near.near"></option><option value="mid" data-t="settings.near.mid"></option><option value="far" data-t="settings.near.far"></option></select></label><!-- [orch] -->
+   <label class="row"><span data-t="settings.shake"></span><input type="checkbox" class="wcheck" id="set-shake"></label>
+   <label class="row"><span data-t="settings.flash"></span><input type="checkbox" class="wcheck" id="set-flash"></label>
+   <label class="row"><span data-t="settings.calm"></span><input type="checkbox" class="wcheck" id="set-calm"></label>
+   <label class="row"><span data-t="quest.set"></span><select id="set-guide"><option value="always" data-t="quest.set.always"></option><option value="need" data-t="quest.set.need"></option><option value="off" data-t="quest.set.off"></option></select></label><!-- [guide] -->
+   <label class="row"><span data-t="settings.text"></span><select id="set-text"><option value="" data-t="settings.text.std"></option><option value="big" data-t="settings.text.big"></option></select></label>
+   <label class="row"><span data-t="settings.lang"></span><select id="set-lang"><option value="zh">中文</option><option value="en">English</option></select></label><!-- [ui2] -->
+  </div>
+  <div class="setrows" data-part="sound" role="tabpanel" hidden>
+   <label class="row"><span data-t="settings.sound"></span><input type="checkbox" class="wcheck" id="set-sound"></label>
+   <label class="row"><span data-t="settings.master"></span><input type="range" class="wslider" id="set-master" min="0" max="1" step="0.05"></label>
+   <label class="row"><span data-t="settings.music"></span><input type="range" class="wslider" id="set-music" min="0" max="1" step="0.05"></label>
+   <label class="row"><span data-t="settings.sfx"></span><input type="range" class="wslider" id="set-sfx" min="0" max="1" step="0.05"></label>
+   <label class="row"><span data-t="settings.latency"></span><span class="latency"><input type="number" class="num" id="set-latency" min="-400" max="400" step="5"><button type="button" class="wbtn" id="set-calibrate" data-t="settings.calibrate"></button></span></label>
+  </div>
+  <div class="setrows" data-part="ctl" role="tabpanel" hidden>
+   <label class="row"><span data-t="settings.sens"></span><input type="range" class="wslider" id="set-sens" min="0.3" max="2.5" step="0.05"></label>
+   <label class="row"><span data-t="settings.invertY"></span><input type="checkbox" class="wcheck" id="set-invert"></label>
+   <label class="row"><span data-t="settings.pointerLock"></span><input type="checkbox" class="wcheck" id="set-lock"></label>
+   <div class="row"><span data-t="settings.journey"></span><span class="latency"><button type="button" class="wbtn" id="set-export" data-t="settings.export"></button><button type="button" class="wbtn" id="set-import" data-t="settings.import"></button><input type="file" id="set-importfile" accept=".json,application/json" hidden></span></div><!-- [ui2] -->
+   <div class="ctlsheet" id="ctlsheet"></div>
+  </div>
+  <div class="menu-buttons"><button id="set-done" class="wbtn main" data-t="settings.done"></button><button id="sound" class="wbtn" aria-pressed="false" hidden></button></div>
+ </div>
+</section>
+<pre id="debug" hidden></pre>
+</main>
+<script src="src/manifest.js"></script>
+</body>
+</html>

@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Windbell · renderer test bed</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #0b1026; overflow: hidden; }
+  canvas { display: block; width: 100vw; height: 100vh; }
+  #info { position: fixed; left: 8px; top: 6px; font: 12px/1.4 ui-monospace, monospace; color: #c9cfee; pointer-events: none; white-space: pre; text-shadow: 0 1px 2px #000; }
+</style>
+</head>
+<body>
+<canvas id="view"></canvas>
+<div id="info"></div>
+<!-- Dev-only page for the WebGL2 core (glcore). Loads pure + render groups only; no game shell.
+     URL: ?q=low|med|high|ultra · ?demo=0 (no scripted flight) · ?info=1 (stats overlay)
+     Harness: node tools/shot.mjs --page dev/gl.html --ready "window.__wb&&__wb.isReady&&__wb.idle()" -->
+<script src="../src/manifest.js" data-base="../" data-groups="pure,render"></script>
+<script>
+WB_MANIFEST.ready.then(() => {
+  'use strict';
+  const V = WB.view, S = WB.sim, W = WB.world;
+  const qs = new URLSearchParams(location.search);
+  const canvas = document.getElementById('view'), info = document.getElementById('info');
+  const ok = V.init(canvas, { quality: qs.get('q') || 'high' });
+  if (!ok) { info.textContent = 'WebGL2 unavailable'; window.__wb = { isReady: true, failed: true }; return; }
+  let state = S.create('normal');
+  let frozen = false, demo = qs.get('demo') !== '0', frames = 0, acc = 0, last = performance.now(), menu = false, photo = null;
+  const waiters = [];
+  const STEP = 1 / 60;
+  // scripted demo: glide north over the isles with a gentle weave
+  function demoInput(s) {
+    const t = s.clock;
+    return { forward: 1, look: Math.sin(t * 0.35) * 0.35, lookUp: s.p.pitch > -0.05 ? -0.4 : (s.p.pitch < -0.2 ? 0.4 : 0), shoot: s.phase === 'fight', focus: false };
+  }
+  function tick(now) {
+    const dt = Math.min(0.1, (now - last) / 1000); last = now;
+    if (!frozen) {
+      acc += dt;
+      while (acc >= STEP) { S.step(state, demo ? demoInput(state) : {}, STEP); state.events.length = 0; acc -= STEP; }
+    }
+    V.draw(state, { dt, alpha: acc / STEP, focus: false, menu, photo, hud: false });
+    frames++;
+    if (frames === 1) api.isReady = true;
+    for (let i = waiters.length - 1; i >= 0; i--) if (frames >= waiters[i].n) { waiters[i].res(frames); waiters.splice(i, 1); }
+    if (qs.get('info') === '1' && frames % 15 === 0) { const st = V.stats(); info.textContent = `${st.tier} ${st.w}×${st.h}  ${st.fps.toFixed(0)} fps  cpu ${st.ms.toFixed(2)} ms  draws ${st.draws}  tris ${st.tris}  q ${st.queue}`; }
+    requestAnimationFrame(tick);
+  }
+  const api = window.__wb = {
+    isReady: false,
+    ready: null,
+    sim: () => state,
+    /** Teleport the traveller; yaw/pitch optional. Resets the chase camera. */
+    tp(x, y, z, yaw, pitch) {
+      state.p.pos = { x, y, z }; state.p.vel = { x: 0, y: 0, z: 0 };
+      if (yaw !== undefined) state.p.yaw = yaw; if (pitch !== undefined) state.p.pitch = pitch;
+      return state.p.pos;
+    },
+    frames: (n) => new Promise((res) => waiters.push({ n: frames + n, res })),
+    freeze: (b) => { frozen = b !== false; return frozen; },
+    demo: (b) => { demo = b !== false; return demo; },
+    menu: (b) => { menu = b !== false; return menu; },
+    photo: (p) => { photo = p || null; return photo; },
+    stats: () => V.stats(),
+    idle: () => V.idle(),
+    quality: (q) => V.setQuality(q),
+    log: () => V.log(),
+    /** Put the sim into the gate fight at spell 0..2 (bells rung), run it for `secs` seconds, then freeze. */
+    fight(spell = 2, secs = 2.5) {
+      state = S.create('normal');
+      for (const b of W.bells) state.visited.add(b.id);
+      const g = W.gates[0];
+      state.p.pos = { x: g.arena.x - 10, y: g.arena.y + 26, z: g.arena.z - 58 }; state.p.yaw = 0.15; state.p.pitch = -0.05;
+      S.startBoss(state, g);
+      WB.duel.selectSong(state, spell, spell === 0 ? 8 : 6); // [beat] song time jumps into the movement; the performer plans from there
+      state.boss.hp = state.boss.max * [0.9, 0.6, 0.3][state.boss.song];
+      for (let i = 0; i < secs * 60; i++) { S.step(state, { shoot: true }, STEP); state.events.length = 0; }
+      frozen = true; demo = false;
+      return { phase: state.phase, spell: state.boss && state.boss.spell, bullets: state.enemy.length };
+    },
+    reset() { state = S.create('normal'); return true; },
+    /** [beat] the rhythm state of the running sim: beat, resonance, last judge, wave counts. */
+    beat() { const b = state.beat, p = state.p, pf = state.duel && state.duel.pf; return { on: b.on, t: b.t, i: b.i, bpm: b.bpm, kind: b.kind, res: p.res, harmony: p.harmony, combo: p.combo, judge: state.judge && state.judge.kind, launched: pf && pf.launched, alive: state.enemy.length }; },
+  };
+  api.ready = new Promise((res) => waiters.push({ n: 1, res }));
+  requestAnimationFrame(tick);
+});
+</script>
+</body>
+</html>
